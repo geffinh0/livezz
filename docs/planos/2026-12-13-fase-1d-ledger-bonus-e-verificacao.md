@@ -78,4 +78,4 @@ Decisões: Q-56, Q-57, Q-60, Q-61, Q-62, Q-67, Q-69 a Q-79 (`docs/QUESTOES-ABERT
 - Provedor real de verificação (Fase 12, Q-35); painel para revisar divergências, contas congeladas e teto de bônus (ADM).
 - Sessões ativas e outros aparelhos (CFG02).
 
-Status: aguardando aprovação
+Status: aprovado pelo usuário em 2026-12-13
