@@ -45,6 +45,16 @@ export function sha256(value: string): string {
 }
 
 /** HMAC-SHA256 com a chave do servidor: identificadores enumeráveis (telefone, e-mail). */
+// Q-76: chave própria para o HMAC do sujeito verificado (RN-31), separada da dos tokens.
+const subjectKey = process.env.MOCK_SUBJECT_HMAC_SECRET
+  ? Buffer.from(process.env.MOCK_SUBJECT_HMAC_SECRET)
+  : randomBytes(32);
+
+/** HMAC do identificador da pessoa no provedor de idade (nunca o valor puro). */
+export function subjectHmac(subjectId: string): string {
+  return createHmac('sha256', subjectKey).update(subjectId).digest('base64url');
+}
+
 export function hmac(value: string): string {
   return createHmac('sha256', signingKey).update(value).digest('base64url');
 }

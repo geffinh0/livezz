@@ -131,6 +131,18 @@ describe('ledger mínimo (ADR 0013)', () => {
     bonus(ledger, 'u4', 100, { promoCap: { day: '2026-12-14', cap: 150 } }); // outro dia
     expect(ledger.walletOf('u2').coins).toBe(0);
   });
+
+  it('alerta a 80% do teto, uma vez por dia (Q-74)', () => {
+    const { ledger, store } = setup();
+    const cap = { day: '2026-12-13', cap: 100 };
+    bonus(ledger, 'u1', 70, { promoCap: cap });
+    expect(store.alerts).toHaveLength(0);
+    bonus(ledger, 'u2', 10, { promoCap: cap }); // 80/100
+    bonus(ledger, 'u3', 10, { promoCap: cap }); // 90/100: não repete
+    expect(store.alerts).toEqual([
+      expect.objectContaining({ kind: 'teto_bonus_80', day: '2026-12-13', used: 80, cap: 100 }),
+    ]);
+  });
 });
 
 describe('GET /v1/wallet', () => {

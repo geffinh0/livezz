@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { requireAgeVerified } from '../src/age/service.js';
-import { hmac } from '../src/auth/crypto.js';
+import { subjectHmac } from '../src/auth/crypto.js';
 import { buildApp, type MockServer } from '../src/app.js';
 
 // ENT09 (plano 1d): verificação forte de idade (Q-67, Q-70, Q-71, Q-75, Q-78).
@@ -124,6 +124,27 @@ describe('verificação de idade (ENT09)', () => {
     expect(next.id).not.toBe(first.id);
   });
 
+  it('expiração avisa por evento; falha do provedor não gasta tentativa', async () => {
+    const mock = await buildApp();
+    const a = await login(mock, '+5511966610018');
+    const first = (await start(mock, a.token)).json();
+    const emit = vi.spyOn(mock.hub, 'emit');
+    const sess = mock.state.age.sessions.find((x) => x.id === first.id);
+    if (sess) sess.expiresAt = Date.now() - 1;
+    await view(mock, a.token);
+    expect(emit).toHaveBeenCalledWith({ userId: a.userId }, 'age.verification.updated', {
+      status: 'expirado',
+    });
+    const connector = mock.connectors.ageVerification();
+    if (!connector) throw new Error('sem conector');
+    const spy = vi.spyOn(connector, 'startSession').mockRejectedValue(new Error('provedor fora'));
+    const before = mock.state.age.sessions.length;
+    expect((await start(mock, a.token)).statusCode).toBe(500);
+    expect(mock.state.age.sessions.length).toBe(before);
+    spy.mockRestore();
+    expect((await start(mock, a.token)).statusCode).toBe(201);
+  });
+
   it('limite diário por usuário e por aparelho (3) e por IP (×10)', async () => {
     const mock = await buildApp();
     const a = await login(mock, '+5511966610004');
@@ -208,7 +229,7 @@ describe('verificação de idade (ENT09)', () => {
     const c = await login(mock, '+5511966610013');
     // O fake devolve o sujeito "pessoa-<userId>"; A já foi verificada como a pessoa de C.
     user(mock, a.userId).ageStatus = 'verificada';
-    user(mock, a.userId).verifiedSubjectHmac = hmac(`sujeito:pessoa-${c.userId}`);
+    user(mock, a.userId).verifiedSubjectHmac = subjectHmac(`pessoa-${c.userId}`);
     const sc = (await start(mock, c.token)).json();
     await finish(mock, sc.redirectUrl, 'aprovado');
     expect(await view(mock, c.token)).toMatchObject({ status: 'pendente', inReview: true });

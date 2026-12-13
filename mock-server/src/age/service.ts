@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { hmac } from '../auth/crypto.js';
+import { subjectHmac } from '../auth/crypto.js';
 import type { AuthService } from '../auth/service.js';
 import type { AuthUser } from '../auth/store.js';
 import type { ConnectorRegistry } from '../connectors/registry.js';
@@ -79,6 +79,7 @@ export class AgeVerificationService {
         s.updatedAt = now;
         const u = this.state.auth.users.get(userId);
         if (u?.ageStatus === 'pendente') u.ageStatus = 'nao_verificada';
+        this.hub.emit({ userId }, 'age.verification.updated', { status: 'expirado' });
       }
     }
   }
@@ -143,7 +144,15 @@ export class AgeVerificationService {
     this.state.age.sessions.push(session);
     const connector = this.connectors.ageVerification();
     if (!connector) throw new ApiError(403, 'funcionalidade_desligada');
-    const p = await connector.startSession({ userId: user.id, method });
+    let p: { sessionId: string; redirectUrl: string };
+    try {
+      p = await connector.startSession({ userId: user.id, method });
+    } catch {
+      // Falha do provedor não gasta a tentativa do dia: desfaz a reserva.
+      const i = this.state.age.sessions.indexOf(session);
+      if (i >= 0) this.state.age.sessions.splice(i, 1);
+      throw new ApiError(500, 'erro_interno');
+    }
     session.providerSessionId = p.sessionId;
     session.redirectUrl = p.redirectUrl;
     user.ageStatus = 'pendente';
@@ -172,8 +181,7 @@ export class AgeVerificationService {
     const now = this.clock();
     if (session.status !== 'pendente' || session.inReview) return; // já decidido
     if (session.expiresAt < now) {
-      session.status = 'expirado';
-      session.updatedAt = now;
+      this.expire(session.userId);
       return; // resultado depois de expirar é ignorado
     }
     if (result.status === 'pendente') return;
@@ -181,7 +189,7 @@ export class AgeVerificationService {
     if (!user) return;
     const today = todayIn(this.state.tenant.timezone, new Date(now));
     session.estimatedAge = result.estimatedAge;
-    session.subjectHmac = result.subjectId ? hmac(`sujeito:${result.subjectId}`) : null;
+    session.subjectHmac = result.subjectId ? subjectHmac(result.subjectId) : null;
     session.updatedAt = now;
     const docAge = result.documentBirthDate ? ageOn(result.documentBirthDate, today) : null;
     const decide = (

@@ -63,6 +63,8 @@ export interface LedgerStore {
   balanceVersion: Map<string, number>; // usuario → versão monótona
   /** Emissão promocional por dia (fuso do tenant): dia → moedas emitidas. */
   promoIssuedByDay: Map<string, number>;
+  /** AlertaOperacional (Q-74): para a equipe do comprador (painel ADM, depois). */
+  alerts: { kind: 'teto_bonus_80'; day: string; used: number; cap: number; createdAt: string }[];
 }
 
 export function createLedgerStore(): LedgerStore {
@@ -76,6 +78,7 @@ export function createLedgerStore(): LedgerStore {
     idempotency: new Map(),
     balanceVersion: new Map(),
     promoIssuedByDay: new Map(),
+    alerts: [],
   };
 }
 
@@ -221,7 +224,14 @@ export class Ledger {
     if (tx.originalTransactionId) this.store.reversedOriginals.add(tx.originalTransactionId);
     if (input.promoCap && promoIssued > 0) {
       const day = input.promoCap.day;
-      this.store.promoIssuedByDay.set(day, (this.store.promoIssuedByDay.get(day) ?? 0) + promoIssued);
+      const before = this.store.promoIssuedByDay.get(day) ?? 0;
+      const after = before + promoIssued;
+      this.store.promoIssuedByDay.set(day, after);
+      // Alerta uma vez por dia ao cruzar 80% do teto (Q-74).
+      const cap = input.promoCap.cap;
+      if (cap !== null && cap > 0 && before * 5 < cap * 4 && after * 5 >= cap * 4) {
+        this.store.alerts.push({ kind: 'teto_bonus_80', day, used: after, cap, createdAt: now });
+      }
     }
     for (const a of accounts) {
       if (a.ownerKind === 'usuario' && a.ownerId) {

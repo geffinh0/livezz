@@ -185,6 +185,8 @@ describe('bônus de boas-vindas (ENT13)', () => {
     const user = mock.state.auth.users.get(t.user.id);
     if (user) user.accountStatus = 'suspensa';
     expect((await claim(mock, t.accessToken, 'chave-0010')).json().error.code).toBe('conta_suspensa');
+    if (user) user.accountStatus = 'banida';
+    expect((await claim(mock, t.accessToken, 'chave-0010')).json().error.code).toBe('conta_banida');
   });
 
   it('teto diário da emissão (Q-74): recusa com "tente mais tarde" e não grava a chave', async () => {
@@ -259,5 +261,38 @@ describe('recompensa por vincular telefone (ENT14, Q-72, Q-79)', () => {
     expect((await claim(mock, c.token, 'tel-0002', 'phone_link')).json().error.code).toBe('conflito');
     expect((await req(mock, 'GET', '/v1/wallet', c.token)).json().coins).toBe(150);
     expect(new Ledger(mock.state.ledger).globalSums()).toEqual({ moeda_gratis: 0 });
+  });
+
+  it('Q-72: número desvinculado não rende de novo em outra conta', async () => {
+    const mock = await buildApp();
+    const c = await carlaAfterBonus(mock);
+    await linkPhone(mock, c.token, '+5511944440009');
+    expect((await claim(mock, c.token, 'tel-0009', 'phone_link')).statusCode).toBe(200);
+    const phoneId = (await req(mock, 'GET', '/v1/me/login-methods', c.token))
+      .json()
+      .items.find((m: { type: string }) => m.type === 'telefone').id;
+    await mock.app.inject({
+      method: 'DELETE',
+      url: `/v1/me/login-methods/${phoneId}`,
+      headers: { authorization: `Bearer ${c.token}` },
+    });
+    // Ana (outro aparelho), sem telefone, completou depois de ligado e vincula o mesmo número.
+    const ana = mock.state.auth.users.get('u-ana');
+    if (ana) ana.onboardingCompletedAt = new Date(Date.now() + 1000).toISOString();
+    mock.state.auth.methods = mock.state.auth.methods.filter(
+      (m) => !(m.userId === 'u-ana' && m.type === 'telefone'),
+    );
+    const dev = await device(mock);
+    const a = (
+      await mock.app.inject({
+        method: 'POST',
+        url: '/v1/auth/email/login',
+        payload: { email: 'ana@teste.local', password: 'TEST_ONLY_Ana2026', ...dev },
+      })
+    ).json().accessToken as string;
+    expect((await linkPhone(mock, a, '+5511944440009')).statusCode).toBe(201);
+    expect((await req(mock, 'GET', '/v1/me', a)).json().offers.phoneLinkReward).toBeNull();
+    const r = await claim(mock, a, 'tel-0010', 'phone_link');
+    expect(r.json().error).toMatchObject({ code: 'sem_permissao', details: { reason: 'nao_elegivel' } });
   });
 });
