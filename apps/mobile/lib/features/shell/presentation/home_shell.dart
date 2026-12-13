@@ -13,6 +13,7 @@ import '../../../core/ui/app_toast.dart';
 import '../../../core/ui/test_id.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../entry/presentation/account_required_sheet.dart';
+import '../../rewards/presentation/phone_offer_sheet.dart';
 import '../../rewards/presentation/rewards_sheet.dart';
 
 /// Abas da navegação principal (NAV01). Ordem = ordem dos ramos do roteador.
@@ -79,13 +80,26 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowRewards());
   }
 
+  /// ENT14: o convite para vincular telefone também, uma vez por abertura.
+  bool _phoneOfferShown = false;
+
   void _maybeShowRewards() {
     final offers = ref.read(sessionProvider)?.offers;
-    if (_rewardsShown || !mounted || offers == null || !offers.hasRewards) {
+    if (!mounted || offers == null) return;
+    // Com outra tela por cima (ex.: vinculando o telefone), espera ela fechar.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (!_rewardsShown && offers.hasRewards) {
+      _rewardsShown = true;
+      unawaited(showRewardsSheet(context, offers));
       return;
     }
-    _rewardsShown = true;
-    unawaited(showRewardsSheet(context, offers));
+    if (!_phoneOfferShown && offers.phoneOffer && !offers.hasRewards) {
+      _phoneOfferShown = true;
+      // Ao fechar (vinculou ou não), confere se o servidor liberou o presente.
+      unawaited(
+        showPhoneOfferSheet(context, offers).then((_) => _maybeShowRewards()),
+      );
+    }
   }
 
   @override
@@ -125,7 +139,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final l = AppLocalizations.of(context);
     final unread = ref.watch(unreadMessagesProvider);
     ref.listen(sessionProvider, (_, next) {
-      if (next?.offers.hasRewards ?? false) _maybeShowRewards();
+      final o = next?.offers;
+      if (o != null && (o.hasRewards || o.phoneOffer)) _maybeShowRewards();
     });
     return PopScope(
       canPop: false,

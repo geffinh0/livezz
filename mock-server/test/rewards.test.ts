@@ -75,7 +75,7 @@ describe('bônus de boas-vindas (ENT13)', () => {
     expect((await req(mock, 'GET', '/v1/me', t.accessToken)).json().offers).toEqual({
       welcomeBonus: null,
       phoneLinkReward: null,
-      phoneOffer: false,
+      phoneOffer: null,
     });
     expect((await claim(mock, t.accessToken, 'chave-0001')).json().error.code).toBe(
       'funcionalidade_desligada',
@@ -161,9 +161,11 @@ describe('bônus de boas-vindas (ENT13)', () => {
     expect((await claim(mock, login.accessToken, 'chave-0007')).json().error.details).toEqual({
       reason: 'telefone_necessario',
     });
-    expect((await req(mock, 'GET', '/v1/me', login.accessToken)).json().offers.phoneOffer).toBe(true);
+    expect((await req(mock, 'GET', '/v1/me', login.accessToken)).json().offers.phoneOffer).toEqual({
+      rewardCoins: 50,
+    });
     expect((await req(mock, 'POST', '/v1/me/phone-offer/dismiss', login.accessToken)).statusCode).toBe(204);
-    expect((await req(mock, 'GET', '/v1/me', login.accessToken)).json().offers.phoneOffer).toBe(false);
+    expect((await req(mock, 'GET', '/v1/me', login.accessToken)).json().offers.phoneOffer).toBeNull();
   });
 
   it('sem Idempotency-Key, cadastro pendente e conta suspensa são recusados', async () => {
@@ -198,5 +200,64 @@ describe('bônus de boas-vindas (ENT13)', () => {
     // Teto aumentado: a mesma chave funciona (429 não foi gravado).
     mock.state.economy.bonus.dailyCapCoins = 1000;
     expect((await claim(mock, b.accessToken, 'chave-0012')).statusCode).toBe(200);
+  });
+});
+
+describe('recompensa por vincular telefone (ENT14, Q-72, Q-79)', () => {
+  async function carlaAfterBonus(mock: MockServer) {
+    await bonusOn(mock);
+    const carla = mock.state.auth.users.get('u-carla');
+    if (carla) carla.onboardingCompletedAt = new Date(Date.now() + 1000).toISOString(); // completou depois de ligado
+    const dev = await device(mock);
+    const s = (
+      await mock.app.inject({
+        method: 'POST',
+        url: '/v1/auth/email/login',
+        payload: { email: 'carla@teste.local', password: 'TEST_ONLY_Carla2026', ...dev },
+      })
+    ).json();
+    return { token: s.accessToken as string, dev };
+  }
+  async function linkPhone(mock: MockServer, token: string, phone: string) {
+    mock.state.auth.sends.clear();
+    await req(mock, 'POST', '/v1/me/codes', token, { purpose: 'link', type: 'telefone', destination: phone });
+    const code = (
+      await mock.app.inject({ method: 'GET', url: `/__mock/outbox?destination=${encodeURIComponent(phone)}` })
+    ).json().code;
+    return req(mock, 'POST', '/v1/me/login-methods', token, { type: 'telefone', destination: phone, code });
+  }
+
+  it('e-mail → vincula telefone → as duas ofertas; resgata as duas; não rende de novo', async () => {
+    const mock = await buildApp();
+    const c = await carlaAfterBonus(mock);
+    expect((await linkPhone(mock, c.token, '+5511944440001')).statusCode).toBe(201);
+    const offers = (await req(mock, 'GET', '/v1/me', c.token)).json().offers;
+    expect(offers).toMatchObject({
+      welcomeBonus: { coins: 100 },
+      phoneLinkReward: { coins: 50 },
+      phoneOffer: null,
+    });
+    expect((await claim(mock, c.token, 'tel-0001', 'phone_link')).json().coins).toBe(50);
+    expect((await claim(mock, c.token, 'boas-0001', 'welcome')).json().coins).toBe(100);
+    expect((await req(mock, 'GET', '/v1/wallet', c.token)).json().coins).toBe(150);
+    // Desvincula e vincula de novo o mesmo número: não rende (Q-72).
+    const phoneId = (await req(mock, 'GET', '/v1/me/login-methods', c.token))
+      .json()
+      .items.find((m: { type: string }) => m.type === 'telefone').id;
+    expect(
+      (
+        await mock.app.inject({
+          method: 'DELETE',
+          url: `/v1/me/login-methods/${phoneId}`,
+          headers: { authorization: `Bearer ${c.token}` },
+        })
+      ).statusCode,
+    ).toBe(204);
+    await linkPhone(mock, c.token, '+5511944440001');
+    expect((await req(mock, 'GET', '/v1/me', c.token)).json().offers.phoneLinkReward).toBeNull();
+    // A mesma conta com outro número também não rende (uma vez por conta).
+    expect((await claim(mock, c.token, 'tel-0002', 'phone_link')).json().error.code).toBe('conflito');
+    expect((await req(mock, 'GET', '/v1/wallet', c.token)).json().coins).toBe(150);
+    expect(new Ledger(mock.state.ledger).globalSums()).toEqual({ moeda_gratis: 0 });
   });
 });

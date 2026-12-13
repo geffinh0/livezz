@@ -4,6 +4,7 @@ import 'package:livezz_mobile/core/auth/auth_api.dart';
 import 'package:livezz_mobile/core/errors/app_failure.dart';
 import 'package:livezz_mobile/features/rewards/application/rewards_flow.dart';
 import 'package:livezz_mobile/features/rewards/data/rewards_api.dart';
+import 'package:livezz_mobile/features/rewards/presentation/phone_offer_sheet.dart';
 import 'package:livezz_mobile/features/rewards/presentation/rewards_sheet.dart';
 import 'package:livezz_mobile/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,11 +35,12 @@ void main() {
     final o = AccountOffers.fromJson({
       'welcomeBonus': {'coins': 100},
       'phoneLinkReward': null,
-      'phoneOffer': true,
+      'phoneOffer': {'rewardCoins': 50},
     });
     expect(o.welcomeCoins, 100);
     expect(o.phoneLinkCoins, isNull);
     expect(o.phoneOffer, isTrue);
+    expect(o.phoneOfferCoins, 50);
     expect(o.hasRewards, isTrue);
     expect(AccountOffers.fromJson(null).hasRewards, isFalse);
   });
@@ -140,4 +142,54 @@ void main() {
     );
     expect(t.takeException(), isNull);
   });
+
+  testWidgets(
+    'ENT14: convite mostra a recompensa do servidor; "Agora não" avisa o servidor',
+    (t) async {
+      final api = _Api();
+      await t.pumpWidget(
+        harness(
+          const Scaffold(
+            body: SingleChildScrollView(
+              child: PhoneOfferSheet(
+                offers: AccountOffers(phoneOffer: true, phoneOfferCoins: 50),
+              ),
+            ),
+          ),
+          overrides: [
+            ...testOverrides(StubAdapter((o) => jsonBody(200, sampleConfig()))),
+            rewardsApiProvider.overrideWithValue(api),
+          ],
+        ),
+      );
+      await t.pump();
+      expect(find.text(_pt.phoneOfferBodyReward(50)), findsOneWidget);
+      await t.tap(find.bySemanticsIdentifier('phoneOffer.later'));
+      await t.pump();
+      expect(api.calls, ['dismiss']);
+    },
+  );
+
+  testWidgets(
+    'ENT14: sem recompensa ligada, o convite fala só da proteção e do presente',
+    (t) async {
+      await t.pumpWidget(
+        harness(
+          const Scaffold(
+            body: SingleChildScrollView(
+              child: PhoneOfferSheet(offers: AccountOffers(phoneOffer: true)),
+            ),
+          ),
+          locale: const Locale('en'),
+          textScale: 2,
+          overrides: [
+            ...testOverrides(StubAdapter((o) => jsonBody(200, sampleConfig()))),
+            rewardsApiProvider.overrideWithValue(_Api()),
+          ],
+        ),
+      );
+      await t.pump();
+      expect(t.takeException(), isNull);
+    },
+  );
 }

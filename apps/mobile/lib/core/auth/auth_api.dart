@@ -55,6 +55,7 @@ class AccountOffers {
     this.welcomeCoins,
     this.phoneLinkCoins,
     this.phoneOffer = false,
+    this.phoneOfferCoins,
   });
 
   factory AccountOffers.fromJson(Map<String, dynamic>? j) {
@@ -63,7 +64,10 @@ class AccountOffers {
     return AccountOffers(
       welcomeCoins: coins(j?['welcomeBonus']),
       phoneLinkCoins: coins(j?['phoneLinkReward']),
-      phoneOffer: j?['phoneOffer'] == true,
+      phoneOffer: j?['phoneOffer'] is Map,
+      phoneOfferCoins: coins({
+        'coins': (j?['phoneOffer'] as Map?)?['rewardCoins'],
+      }),
     );
   }
 
@@ -72,6 +76,9 @@ class AccountOffers {
 
   /// ENT14: oferecer vincular telefone (quem entrou por e-mail/Google).
   final bool phoneOffer;
+
+  /// Recompensa vigente por vincular, se ligada (valor do servidor).
+  final int? phoneOfferCoins;
 
   bool get hasRewards => welcomeCoins != null || phoneLinkCoins != null;
 }

@@ -461,5 +461,15 @@
       }
     }
   },
-  "reauthNoOption": "Não há outro jeito de confirmar neste aparelho. Entre pelo aparelho de sempre ou fale com o suporte."
+  "reauthNoOption": "Não há outro jeito de confirmar neste aparelho. Entre pelo aparelho de sempre ou fale com o suporte.",
+  "phoneOfferTitle": "Vincule seu telefone",
+  "phoneOfferBodyReward": "Vincule um telefone e ganhe {coins} moedas grátis. Ele também ajuda a proteger sua conta.",
+  "phoneOfferBody": "Vincular um telefone ajuda a proteger sua conta e libera o presente de boas-vindas.",
+  "@phoneOfferBodyReward": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  }
 }

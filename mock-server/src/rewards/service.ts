@@ -111,8 +111,11 @@ export class RewardsService {
       welcomeBonus: value('welcome'),
       phoneLinkReward: value('phone_link'),
       // ENT14: oferecer vincular telefone a quem entrou por e-mail/Google, uma vez,
-      // quando há recompensa ou bônus ligado.
-      phoneOffer: !viaPhone && user.phoneOfferSeenAt === null && (welcome.active || phone.active),
+      // quando há recompensa ou bônus ligado; com o valor vigente da recompensa.
+      phoneOffer:
+        !viaPhone && user.phoneOfferSeenAt === null && (welcome.active || phone.active)
+          ? { rewardCoins: phone.active && phone.coins > 0 ? phone.coins : null }
+          : null,
     };
   }
 

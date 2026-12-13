@@ -305,5 +305,15 @@
       }
     }
   },
-  "reauthNoOption": "There is no other way to confirm on this device. Sign in on your usual device or contact support."
+  "reauthNoOption": "There is no other way to confirm on this device. Sign in on your usual device or contact support.",
+  "phoneOfferTitle": "Link your phone",
+  "phoneOfferBodyReward": "Link a phone and get {coins} free coins. It also helps protect your account.",
+  "phoneOfferBody": "Linking a phone helps protect your account and unlocks the welcome gift.",
+  "@phoneOfferBodyReward": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  }
 }
