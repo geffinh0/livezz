@@ -23,7 +23,7 @@ flow('ENT09-reprovado', async (t) => {
   await t.tap('age.start.estimativa_facial');
   await t.mock(`/__mock/age/${await providerId(t)}/complete`, { result: 'estimativa_baixa' });
   t.check('pede o documento', await t.visible('age.status.needs_document', 15000));
-  t.check('só o documento é oferecido', !(await t.visible('age.start.estimativa_facial', 1500)));
+  t.check('só o documento é oferecido', await t.gone('age.start.estimativa_facial', 5000));
   await t.shot('precisa-documento');
   await t.tap('age.start.documento');
   await t.mock(`/__mock/age/${await providerId(t)}/complete`, { result: 'divergente' });

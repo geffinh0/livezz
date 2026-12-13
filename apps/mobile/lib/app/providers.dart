@@ -217,11 +217,20 @@ final realtimeClientProvider = Provider<RealtimeClient>((ref) {
     client.on('config.updated').listen((e) => config.applyRemote(e.data)),
     client.reconnected.listen((_) => config.refresh()),
     // Sessão encerrada pelo servidor no tempo real (ADR 0012).
-    client.ended.listen(
-      (r) => session.sessionEnded(
+    client.ended.listen((r) async {
+      if (r == RealtimeEnd.accountBlocked) {
+        // Conta bloqueada: o servidor diz o motivo real no `/me` (ex.:
+        // `menor_de_idade` com o protocolo), e o portão global mostra a tela.
+        try {
+          await session.reloadMe();
+        } on Object {
+          // Esperado: a sessão já foi revogada.
+        }
+      }
+      session.sessionEnded(
         r == RealtimeEnd.replaced ? 'sessao_substituida' : 'sessao_revogada',
-      ),
-    ),
+      );
+    }),
   ];
   // Entrou: conecta com o token da sessão. Saiu: desconecta.
   ref.listen(sessionProvider, (prev, next) {

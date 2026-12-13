@@ -12,7 +12,8 @@ import 'transport.dart';
 enum RealtimeStatus { disconnected, connecting, connected }
 
 /// Por que a sessão de tempo real acabou sem reconexão automática.
-enum RealtimeEnd { invalidToken, replaced, revoked }
+/// `accountBlocked`: a conta foi bloqueada (ex.: menor detectado, ENT10).
+enum RealtimeEnd { invalidToken, replaced, revoked, accountBlocked }
 
 /// Códigos de fechamento (docs/EVENTOS-TEMPO-REAL.md).
 abstract final class RealtimeCloseCodes {
@@ -192,11 +193,11 @@ class RealtimeClient {
         final reason = e.data['reason'];
         // O 4003 que vem em seguida renova e reconecta.
         if (reason == 'token_expirado') return;
-        _end(
-          reason == 'token_invalido'
-              ? RealtimeEnd.invalidToken
-              : RealtimeEnd.revoked,
-        );
+        _end(switch (reason) {
+          'token_invalido' => RealtimeEnd.invalidToken,
+          'conta_bloqueada' => RealtimeEnd.accountBlocked,
+          _ => RealtimeEnd.revoked,
+        });
         return;
       case 'session.replaced':
         _end(RealtimeEnd.replaced);

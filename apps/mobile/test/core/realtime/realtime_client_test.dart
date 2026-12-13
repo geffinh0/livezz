@@ -210,6 +210,22 @@ void main() {
     },
   );
 
+  test('conta bloqueada (ENT10) encerra como accountBlocked', () {
+    fakeAsync((async) {
+      final c = client();
+      final ends = <RealtimeEnd>[];
+      c.ended.listen(ends.add);
+      unawaited(c.start());
+      async.flushMicrotasks();
+      sockets.single
+        ..ackAuth()
+        ..serverSends('session.invalid', {'reason': 'conta_bloqueada'});
+      async.flushMicrotasks();
+      expect(ends, [RealtimeEnd.accountBlocked]);
+      unawaited(c.dispose());
+    });
+  });
+
   test('session.replaced encerra sem reconectar', () {
     fakeAsync((async) {
       final c = client();
