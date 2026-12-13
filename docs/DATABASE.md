@@ -56,6 +56,7 @@ Usada por: ENT*, PER*, quase tudo · `/v1/me`, `/v1/users/*`
 | idioma | enum | `pt-BR`, `en` (RN-07, CFG14) |
 | faixa_etaria_loja | objeto? | sinal de idade da loja (Play Age Signals) enviado pelo app no cadastro: { status: shared/not_shared/verification_required/unavailable, idade_min?, idade_max? } (JSON `storeAgeSignal` com `ageLower`/`ageUpper`). Só restringe: idade_min ou idade_max < 18 congela a conta (RN-01, Q-64) |
 | congelada_em | data? | quando a conta foi congelada por menor de idade (Q-58, ENT10) |
+| oferta_telefone_vista_em | data? | plano 1d (proposta): "Agora não" na oferta de vincular telefone (ENT14); a oferta não volta |
 | faixa_etaria_consultada_em | data? | |
 | tutoriais_vistos | lista de texto | NAV04 |
 | criado_em / atualizado_em / excluido_em | data | |
@@ -67,7 +68,7 @@ Usada por: ENT*, PER*, quase tudo · `/v1/me`, `/v1/users/*`
 **Derivado (não é coluna):** `passos_pendentes` (JSON `pendingSteps`): `profile` (sem nome ou data), `username`, `interests` (null); `precisa_perfil` (JSON `needsProfile`) = lista não vazia. Ids no mock: `u_<uuid>` nas contas criadas por login e `u-ana` etc. nas semeadas.
 
 ### MetodoLogin — em uso no mock
-Usada por: ENT03–ENT07, ENT15 · no mock: usuario_id, tipo, identificador, senha_hash (scrypt), verificado_em; sem `id`/`criado_em` ainda. `google` no mock: identificador = hash do e-mail (no real é o `sub`). Método de e-mail só existe depois de confirmado; antes disso, ver CadastroPendente.
+Usada por: ENT03–ENT07, ENT15 · no mock: usuario_id, tipo, identificador, senha_hash (scrypt), verificado_em; sem `id`/`criado_em` ainda. `google` no mock: identificador = hash do e-mail (no real é o `sub`). Método de e-mail só existe depois de confirmado; antes disso, ver CadastroPendente. Plano 1d (proposta): `id` e `criado_em` no mock (DELETE por id).
 | Campo | Tipo | Regras |
 | --- | --- | --- |
 | id, usuario_id | id | |
@@ -84,16 +85,16 @@ Usada por: ENT04, ENT05, ENT07 · campos: destino 🔒, finalidade (`login`, `ca
 Usada por: ENT05 · email 🔒 (normalizado), senha_hash 🔒. Criado por `POST /auth/email/signup` quando o e-mail não tem conta confirmada; removido ao confirmar o código. Não bloqueia o e-mail (novo pedido substitui). Quem confirma precisa da senha do código (ver CodigoVerificacao).
 
 ### AvisoConta — em uso no mock (vira Notificacao na Fase 8)
-Usada por: ENT05, ENT19, SEGURANCA.md (alerta de novo aparelho) · usuario_id?, destino 🔒?, tipo (`ja_tem_conta`: pedido de cadastro para e-mail que já tem conta; `novo_aparelho`: login em aparelho diferente do das sessões anteriores; `sessao_revogada`: reuso de refresh detectado), criado_em. No mock só em memória (`notices`); envio real (e-mail/push) na Fase 8.
+Usada por: ENT05, ENT19, SEGURANCA.md (alerta de novo aparelho) · usuario_id?, destino 🔒?, tipo (`ja_tem_conta`: pedido de cadastro para e-mail que já tem conta; `novo_aparelho`: login em aparelho diferente do das sessões anteriores; `sessao_revogada`: reuso de refresh detectado), criado_em. No mock só em memória (`notices`); envio real (e-mail/push) na Fase 8. Plano 1d (proposta): tipos `metodo_vinculado` e `metodo_removido`.
 
 ### Sessao — em uso no mock (ADR 0012)
-Usada por: ENT19, CFG02 · campos: id (`sid` no access token), usuario_id, dispositivo_id, refresh_token_hash 🔒, refresh_anterior_hash 🔒 + trocado_em (tolerância de 10 s), criada_em, ultimo_uso_em, expira_absoluta_em (180 dias, Q-54), revogada_em, motivo_revogacao (`logout`, `outro_aparelho`, `mesmo_aparelho`, `senha_trocada`, `reuso_refresh`, `expirada`, `conta_bloqueada`, `admin`), carencia_usada (o refresh anterior vale **uma vez** dentro dos 10 s; não reabre a janela), ip_aproximado 🔒, user_agent. Ociosidade: expira com 30 dias sem uso (Q-50, derivado de `ultimo_uso_em`). **Regra:** no máximo uma sessão não revogada por usuário (RN-06). No mock não são guardados `ip_aproximado` nem `user_agent`. Motivo → erro HTTP: `outro_aparelho` → `sessao_substituida`; `expirada` → `sessao_expirada`; os demais → `sessao_revogada`. Motivo → evento de tempo real: ver EVENTOS-TEMPO-REAL.md (Detalhes).
+Usada por: ENT19, CFG02 · campos: id (`sid` no access token), usuario_id, dispositivo_id, refresh_token_hash 🔒, refresh_anterior_hash 🔒 + trocado_em (tolerância de 10 s), criada_em, ultimo_uso_em, expira_absoluta_em (180 dias, Q-54), revogada_em, motivo_revogacao (`logout`, `outro_aparelho`, `mesmo_aparelho`, `senha_trocada`, `reuso_refresh`, `expirada`, `conta_bloqueada`, `admin`), carencia_usada (o refresh anterior vale **uma vez** dentro dos 10 s; não reabre a janela), ip_aproximado 🔒, user_agent. Ociosidade: expira com 30 dias sem uso (Q-50, derivado de `ultimo_uso_em`). **Regra:** no máximo uma sessão não revogada por usuário (RN-06). No mock não são guardados `ip_aproximado` nem `user_agent`. Motivo → erro HTTP: `outro_aparelho` → `sessao_substituida`; `expirada` → `sessao_expirada`; os demais → `sessao_revogada`. Motivo → evento de tempo real: ver EVENTOS-TEMPO-REAL.md (Detalhes). Plano 1d (proposta): `reautenticada_em` (reautenticação recente para vincular/desvincular métodos; vale 5 min; a sessão criada há ≤ 5 min conta como recente).
 
 ### Dispositivo — em uso no mock
 Usada por: ENT01 (`POST /devices`), ENT19, TRV05, SEG05, RN-06 · campos: id (gerado pelo servidor), segredo_hash 🔒 (ADR 0012), usuario_id?, plataforma (`android`, `ios`, `web` só teste), modelo?, versao_app, idioma, token_push 🔒 (TRV05), impressao_antifraude 🔒 (SEG05), registrado_em, visto_em. No mock: id, segredo_hash 🔒, usuario_id (último usuário que entrou no aparelho), plataforma, modelo, versao_app, idioma, registrado_em, visto_em. Atualizar exige id + segredo certos; senão cria outro aparelho. Limite: 60 criações por IP por hora (mock). Plano 1c (em uso no mock): bloqueado_menor_em, bloqueado_menor_conta_id (Q-65; código `blockedMinorAt`, `blockedMinorUserId`).
 
 ### VerificacaoIdade — proposta
-Usada por: ENT09, TRA01, POR02, SEG07 · campos: id, usuario_id, metodo (`estimativa_facial`, `documento`), provedor (conector configurado em IntegracaoProvedor), referencia_provedor, resultado (`pendente`, `aprovado`, `reprovado`, `expirado`), idade_estimada?, motivo?, criado_em, concluido_em. Não guardar imagens do rosto/documento além do exigido pelo provedor e pelo jurídico.
+Usada por: ENT09, TRA01, POR02, SEG07 · campos: id, usuario_id, metodo (`estimativa_facial`, `documento`), provedor (conector configurado em IntegracaoProvedor), referencia_provedor, resultado (`pendente`, `aprovado`, `reprovado`, `expirado`), idade_estimada?, motivo?, criado_em, concluido_em. Não guardar imagens do rosto/documento além do exigido pelo provedor e pelo jurídico. Plano 1d (proposta): `expira_em` (30 min, Q-71), `motivo` (`divergencia_data`, `reprovado_provedor`), `sujeito_hmac` 🔒 (identificador estável da pessoa no provedor, para RN-31), `data_documento` 🔒? (só para comparar e descartar). Limite: 3 sessões por usuário por dia (Q-67).
 
 ### AceiteTermos — em uso no mock
 Usada por: ENT16, TRA01 · campos: id, usuario_id, documento (`termos`, `privacidade`, `diretrizes`, `regras_transmissao`, `regras_saque`), versao, aceito_em, dispositivo_id, ip_aproximado 🔒. JSON ↔ banco: `terms`↔`termos`, `privacy`↔`privacidade`, `guidelines`↔`diretrizes`. No mock: sem `id`; `ip` guardado completo (no banco real gravar só o aproximado); `termos`, `privacidade` e `diretrizes` são obrigatórios para todos ao entrar (Q-55); (usuario_id, documento, versao) é único (aceitar de novo não duplica). Contas semeadas: os três na v1 aceitos, sem dispositivo/ip.
@@ -272,7 +273,10 @@ Usada por: MSG02–MSG12, CFG10 · id, conversa_id, autor_id, tipo (`texto`, `im
 
 ## Economia (ledger)
 
-### ContaLedger — proposta
+### ConcessaoBonus — proposta (plano 1d)
+Usada por: ENT13, ENT14, RN-31 · id, tipo (`boas_vindas`, `telefone`), usuario_id, dispositivo_id, telefone_hmac 🔒?, sujeito_verificacao_hmac 🔒?, moedas, transacao_id, criado_em. **Nunca apagada**, nem ao desvincular o telefone ou excluir a conta (só os HMAC ficam, Q-69, Q-72). Únicas por (tipo, dispositivo_id), (tipo, telefone_hmac) e (tipo, sujeito_verificacao_hmac).
+
+### ContaLedger — proposta (plano 1d: em uso no mock só para bônus, ADR 0013)
 Usada por: toda movimentação · campos: id, dono_tipo (`usuario`, `plataforma`, `agencia`, `sistema`), dono_id?, moeda (`moeda_paga`, `moeda_gratis`, `diamante`, `diamante_bonus`, `diamante_reservado`, `real_centavos`), tipo (`carteira`, `receita`, `reserva_saque`, `bonus`, `reembolso`, `estorno`, `comissao`), saldo_cache, versao (controle de concorrência).
 
 ### TransacaoLedger — proposta
@@ -282,7 +286,7 @@ Usada por: ECO06 e tudo que envolve valor · campos: id, tipo (`compra`, `presen
 campos: id, transacao_id, conta_id, valor (inteiro com sinal), criado_em. **Invariante:** soma dos lançamentos de uma transação por moeda = 0 (RN-26). Imutável.
 
 ### ConfigEconomia — proposta (versão vigente + histórico)
-Usada por: ADM13, RN-21–RN-32, RN-50, RN-53, RN-58 · taxas_plataforma_bp por origem (`presente`, `chamada`, `live_privada`, `midia_paga`), conversao_diamante_centavos, saque_minimo_diamantes, saque_taxa_fixa_centavos, retencao_dias, regras_diamante_bonus (sacavel, proporcao_bp, limite_periodo), ordem_gasto (`gratis_primeiro`, `pagas_primeiro`), limites (envio, compra, saque), bonus (boas_vindas, periodico), custo_iniciar_conversa (ligado, moedas), janela_reembolso_s, confirmacao_envio_acima, super_presente_intervalo_s, vigente_desde, alterada_por.
+Usada por: ADM13, RN-21–RN-32, RN-50, RN-53, RN-58 · taxas_plataforma_bp por origem (`presente`, `chamada`, `live_privada`, `midia_paga`), conversao_diamante_centavos, saque_minimo_diamantes, saque_taxa_fixa_centavos, retencao_dias, regras_diamante_bonus (sacavel, proporcao_bp, limite_periodo), ordem_gasto (`gratis_primeiro`, `pagas_primeiro`), limites (envio, compra, saque), bonus (boas_vindas {ativo, moedas}, telefone {ativo, moedas}, periodico; plano 1d: padrão desligado, Q-60, Q-61), custo_iniciar_conversa (ligado, moedas), janela_reembolso_s, confirmacao_envio_acima, super_presente_intervalo_s, vigente_desde, alterada_por.
 
 ### ConfigProgressao — proposta
 Usada por: ADM20, RN-61, RN-63, RN-70 · xp_constante (50), xp_expoente (2,2), nivel_maximo (100), pesos_xp (moeda, minuto_assistido, minuto_transmitido, limites diários), recompensas_por_nivel, familia (nivel_minimo, custo_moedas, limite_membros), vigente_desde, alterada_por.
@@ -462,3 +466,4 @@ Valor inicial no mock: flags de login e anti-bot de `mock-server/fixtures/config
 | 2026-11-21 | Plano 1c em uso no mock: Usuario com perfil e idade, Dispositivo com bloqueio de menor, CategoriaInteresse, PalavraReservada, IdentificadorBloqueado; ConfigAuth com limites de consulta de @; fixtures de contas com perfil | ENT08, ENT10, ENT11, ENT12, CFG14 |
 | 2026-11-21 | PreferenciasLocais.idioma (`app.language`) no app; o cadastro envia o idioma atual para `Usuario.idioma` | CFG14 |
 | 2026-11-22 | Revisões do plano 1c: Usuario (tipo de faixa_etaria_loja, congelada_em, valores de genero/interesses, protocolo derivado, birthDateSet), LimiteIp/LimiteConta de @, ConfigTenant (timezone, supportEmail), notas de Dispositivo e IdentificadorBloqueado | ENT08, ENT10, ENT11, RN-01, Q-68 |
+| 2026-12-13 | Plano 1d (proposta): ConcessaoBonus; ledger para bônus (ADR 0013); ConfigEconomia.bonus com boas-vindas e telefone; VerificacaoIdade (expira_em, motivo, sujeito_hmac); MetodoLogin.id; AvisoConta metodo_vinculado/removido; Usuario.oferta_telefone_vista_em; Sessao.reautenticada_em | ENT09, ENT13, ENT14, ENT15 (Q-70 a Q-72) |

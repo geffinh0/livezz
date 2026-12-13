@@ -91,3 +91,6 @@
 | Q-67 | ENT09: tentativas de verificação forte | 3 sessões por dia, configurável pelo comprador; reprovado tenta de novo no dia seguinte | 2026-11-21 |
 | Q-68 | ENT10: como a conta congelada chega ao suporte | A tela de bloqueio mostra o e-mail de suporte do tenant e um número de protocolo | 2026-11-21 |
 | Q-69 | RN-31 depois da exclusão da conta | Mantém só os HMAC de telefone e aparelho para o anti-abuso (confirmar com o jurídico em Q-33/Q-41) | 2026-11-21 |
+| Q-70 | ENT09: provedor diz adulto, mas a data do documento difere da declarada | Reprova (motivo `divergencia_data`) e vai para revisão da equipe; a data declarada não muda sozinha | 2026-12-13 |
+| Q-71 | ENT09: o que é "expirado" | Sessão abandonada: começou e não terminou em 30 min (configurável); pode tentar de novo (conta nas 3 por dia). A aprovação não vence | 2026-12-13 |
+| Q-72 | ENT14/ENT15: desvincular o telefone que rendeu recompensa | As moedas ficam (sem estorno); o número nunca mais rende recompensa, nesta ou em outra conta (RN-31) | 2026-12-13 |

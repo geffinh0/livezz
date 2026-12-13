@@ -38,7 +38,7 @@ Respostas: `ack` `{ refId, ok, error? }` (`refId` = `id` do envelope enviado pel
 | session.replaced | `{ at }` (a conta entrou em outro aparelho) | ENT19 | no mock |
 | config.updated | `{ partial config }` | TRV04 | no mock |
 | account.sanctioned | `{ type, until, reason }` | SEG03 | proposto |
-| age.verification.updated | `{ status }` | ENT09 | proposto |
+| age.verification.updated | `{ status, reason? }` (para o próprio usuário) | ENT09 | proposto (plano 1d) |
 | notification.new | `{ notification }` | DES08 | proposto |
 | unread.updated | `{ messages, notifications }` | NAV01 | proposto |
 | ui.offer | `{ offerId, placement, payload }` | ECO04, NAV03 | proposto |
@@ -113,7 +113,7 @@ Respostas: `ack` `{ refId, ok, error? }` (`refId` = `id` do envelope enviado pel
 ### Economia
 | type | data (resumo) | Usado por | Status |
 | --- | --- | --- | --- |
-| wallet.updated | `{ coins, freeCoins, diamonds, bonusDiamonds, reason, transactionId }` | ECO01 | proposto |
+| wallet.updated | `{ coins, freeCoins, diamonds, bonusDiamonds, reason, transactionId }` (para o próprio usuário) | ECO01, ENT13, ENT14 | proposto (plano 1d: `reason` = `bonus_boas_vindas`, `recompensa_telefone`) |
 | purchase.completed | `{ purchaseId, coins }` | ECO02, POR04 | proposto |
 | purchase.failed | `{ purchaseId, code }` | ECO02, POR04 | proposto |
 | payout.updated | `{ payoutId, status, reason? }` | ECO01, POR02 | proposto |

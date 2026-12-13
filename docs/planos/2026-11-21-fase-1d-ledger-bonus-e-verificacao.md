@@ -15,4 +15,4 @@ Decisões: Q-56, Q-57, Q-60, Q-61, Q-62, Q-67, Q-69.
 - **ENT09:** conector com estados `aprovado/reprovado/expirado` alinhados; status só pelo servidor; host permitido; sessão ligada ao usuário; **3 sessões por dia, configurável** (Q-67); idade estimada < 18 ou divergência → revisão; `GET /me/age-verification` ao voltar ao app; WebView já existe no projeto (`webview_flutter`), no E2E web o resultado vem por `/__mock/age/{id}/complete`.
 - **Testes de dinheiro:** saldo, mesma chave repetida, mesma chave com corpo diferente, N resgates concorrentes com chaves diferentes, flag desligada, conta suspensa/sancionada, soma zero.
 
-Status: rascunho (planejar depois do 1c)
+Status: substituído por `2026-12-13-fase-1d-ledger-bonus-e-verificacao.md`

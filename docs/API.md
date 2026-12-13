@@ -29,7 +29,7 @@
 - **CORS (mock):** liberado só para origens `http://localhost:*` e `http://127.0.0.1:*` (app web de teste, painel e portal em dev). Headers aceitos: Content-Type, Authorization, Accept-Language, X-App-Version, Idempotency-Key, X-Mock-Country (só mock), X-Antibot-Provider, X-Antibot-Token; métodos GET, POST, PUT, PATCH, DELETE, OPTIONS; preflight `204` com `Max-Age: 600`; exposto: Retry-After.
 
 ## Catálogo de erros (inicial)
-`nao_autenticado`, `token_expirado`, `sessao_substituida`, `verificacao_idade_necessaria`, `sem_permissao`, `nao_encontrado`, `validacao`, `conflito`, `limite_excedido`, `saldo_insuficiente`, `idade_nao_verificada`, `menor_de_idade`, `conta_suspensa`, `conta_banida`, `regiao_bloqueada`, `atualizacao_obrigatoria`, `manutencao`, `codigo_invalido`, `codigo_expirado`, `username_indisponivel`, `live_encerrada`, `expulso_da_live`, `silenciado`, `convite_expirado`, `funcionalidade_desligada`, `pagamento_pendente`, `pagamento_falhou`, `saque_abaixo_minimo`, `dados_recebimento_incompletos`, `credenciais_invalidas`, `email_nao_confirmado`, `desafio_necessario`, `sessao_revogada`, `sessao_expirada`, `termos_pendentes`, `dispositivo_invalido`, `cadastro_pendente`, `erro_interno`.
+`nao_autenticado`, `token_expirado`, `sessao_substituida`, `verificacao_idade_necessaria`, `sem_permissao`, `nao_encontrado`, `validacao`, `conflito`, `limite_excedido`, `saldo_insuficiente`, `idade_nao_verificada`, `menor_de_idade`, `conta_suspensa`, `conta_banida`, `regiao_bloqueada`, `atualizacao_obrigatoria`, `manutencao`, `codigo_invalido`, `codigo_expirado`, `username_indisponivel`, `live_encerrada`, `expulso_da_live`, `silenciado`, `convite_expirado`, `funcionalidade_desligada`, `pagamento_pendente`, `pagamento_falhou`, `saque_abaixo_minimo`, `dados_recebimento_incompletos`, `credenciais_invalidas`, `email_nao_confirmado`, `desafio_necessario`, `sessao_revogada`, `sessao_expirada`, `termos_pendentes`, `dispositivo_invalido`, `cadastro_pendente`, `reautenticacao_necessaria`, `erro_interno`.
 
 Detalhes por código: `menor_de_idade` → `{ protocol }`; `username_indisponivel` → `{ reason: ocupado|reservado }`; `conflito` → `{ reason: data_imutavel|ja_definido }` ou `{ currentVersion }` (termos); `validacao` → `{ field, reason?, rules? }`.
 
@@ -56,11 +56,13 @@ Detalhes por código: `menor_de_idade` → `{ protocol }`; `username_indisponive
 | PATCH | /me | Editar perfil, preferências e privacidade | ENT08, PER02, CFG03, CFG04 | no mock (cadastro e idioma) |
 | POST | /me/username | Definir/trocar @ | ENT11, PER02 | no mock (primeira definição) |
 | GET | /usernames/{u}/availability | Disponibilidade de @ | ENT11 | no mock |
-| GET | /me/login-methods · POST · DELETE /me/login-methods/{id} | Métodos vinculados | ENT15 | proposto |
+| GET | /me/login-methods · POST · DELETE /me/login-methods/{id} | Métodos vinculados | ENT15 | proposto (plano 1d) |
+| POST | /me/reauth | Reautenticação recente para ações sensíveis | ENT15 | proposto (plano 1d) |
+| POST | /me/phone-offer/dismiss | "Agora não" na oferta de vincular telefone | ENT14 | proposto (plano 1d) |
 | GET | /me/sessions · DELETE /me/sessions/{id} | Sessões ativas | ENT19, CFG02 | proposto |
 | POST | /me/terms/accept | Aceitar versão de termo/política/regras | ENT16, TRA01 | no mock |
-| POST | /me/age-verification | Iniciar verificação de idade | ENT09 | proposto |
-| GET | /me/age-verification | Situação da verificação | ENT09 | proposto |
+| POST | /me/age-verification | Iniciar verificação de idade | ENT09 | proposto (plano 1d) |
+| GET | /me/age-verification | Situação da verificação | ENT09 | proposto (plano 1d) |
 | POST | /me/interests | Salvar interesses | ENT12 | no mock |
 | GET | /interests | Categorias de interesse (no idioma) | ENT12 | no mock |
 | POST | /me/tutorials/{key}/seen | Marcar tutorial visto | NAV04 | proposto |
@@ -180,7 +182,7 @@ Detalhes por código: `menor_de_idade` → `{ protocol }`; `username_indisponive
 ### Economia
 | Método | Caminho | Descrição | Usado por | Status |
 | --- | --- | --- | --- | --- |
-| GET | /wallet | Saldos | ECO01 | proposto |
+| GET | /wallet | Saldos | ECO01, ENT13 | proposto (plano 1d: formato completo, só bônus movimenta) |
 | GET | /wallet/statement?type=&from=&to=&cursor= | Extrato | ECO06 | proposto |
 | GET | /store/packages · /store/offers | Pacotes e ofertas | ECO02, ECO04, PRE10 | proposto |
 | POST | /store/play/verify | Validar compra da Google Play e creditar | ECO02 | proposto |
@@ -190,7 +192,7 @@ Detalhes por código: `menor_de_idade` → `{ protocol }`; `username_indisponive
 | POST | /store/web/charges | Criar cobrança de recarga no portal (Pix/cartão via provedor) | POR04 | proposto |
 | GET | /store/web/charges/{id} | Situação da cobrança | POR04 | proposto |
 | POST | /webhooks/payments/{provider} | Confirmação do provedor de pagamento (assinatura verificada) | POR04, POR05, ECO02 | proposto |
-| POST | /rewards/claim | Resgatar moedas grátis/bônus | ECO05, ENT13, ENT14 | proposto |
+| POST | /rewards/claim | Resgatar moedas grátis/bônus | ECO05, ENT13, ENT14 | proposto (plano 1d: `welcome`, `phone_link`) |
 | GET · PUT | /me/payout-details | Dados de recebimento (só no portal) | POR03 | proposto |
 | GET | /payouts/quote?diamonds= | Simular saque (só no portal) | POR02 | proposto |
 | POST · GET | /payouts | Solicitar / listar saques (só no portal) | POR02, POR06, EST06 | proposto |
@@ -359,6 +361,20 @@ Todas as rotas de login recebem `deviceId` + `deviceSecret` (segredo errado → 
 - **GET /interests** → `{ items: [{ id, name }] }` no idioma do `Accept-Language`; só categorias ativas (inativa também é recusada no POST). **POST /me/interests** `{ ids: string[] (0–10, existentes, sem repetição) }` → `204` (lista vazia = pulou).
 - **Logs:** nunca registram `birthDate`, `gender`, `storeAgeSignal`, `ageLower`, `ageUpper`.
 - Mock-only: `POST /__mock/minor/unfreeze { userId }` (a equipe libera depois da revisão; no real, pelo painel).
+
+### Plano 1d — proposto (ledger mínimo, ADR 0013; bônus; contas vinculadas; verificação forte)
+- **GET /wallet** → `{ coins, freeCoins, diamonds, bonusDiamonds }` (inteiros; `coins` = moedas pagas, `freeCoins` = grátis; RN-30). Saldo derivado do ledger.
+- **GET /me** ganha `offers: { welcomeBonus: { coins } | null, phoneLinkReward: { coins } | null, phoneOffer: bool }` — o servidor decide elegibilidade e valor (o app só mostra).
+- **POST /rewards/claim** `{ kind: "welcome"|"phone_link" }` + header `Idempotency-Key` (obrigatório; sem ele → `400 validacao`) → `200 { kind, coins, transactionId, wallet }`. Mesma chave + mesmo pedido → mesma resposta, sem novo crédito; mesma chave + outro pedido → `409 conflito` (`idempotencia`). Chave determinística do servidor impede dois créditos com chaves diferentes → `409 conflito` (`ja_recebido`). Erros: `403 funcionalidade_desligada` (bônus desligado), `403 sem_permissao` (`telefone_necessario`, `nao_elegivel`), `403 cadastro_pendente`, `403 conta_suspensa|conta_banida|menor_de_idade`. Emite `wallet.updated`.
+- **POST /me/phone-offer/dismiss** → `204` (grava `oferta_telefone_vista_em`; a oferta não volta).
+- **POST /me/reauth** `{ password }` ou `{ destination, code }` (código pedido com `code/send` `purpose: "reauth"` para um método já vinculado) → `204`; marca a sessão como reautenticada (vale 5 min). Erros: `401 credenciais_invalidas`, `400 codigo_invalido|codigo_expirado`, `429 limite_excedido`. A sessão criada há ≤ 5 min já conta como recente.
+- **POST /auth/code/send** ganha `purpose: "link"` (autenticado; destino novo, amarrado ao usuário) e `"reauth"` (autenticado; destino precisa ser um método da conta). Sem autenticação → `401 nao_autenticado`.
+- **GET /me/login-methods** → `{ items: [{ id, type: "telefone"|"email"|"google", masked, verifiedAt }] }` (telefone e e-mail mascarados).
+- **POST /me/login-methods** `{ type: "telefone", destination, code }` · `{ type: "email", email, code, password }` · `{ type: "google", idToken }` → `201 { id, type, masked }`. Exige reautenticação recente (`401 reautenticacao_necessaria`). Identificador de outra conta → `409 conflito` (`em_uso`) **só depois** do código validado. Avisa (AvisoConta `metodo_vinculado`) os métodos antigos.
+- **DELETE /me/login-methods/{id}** → `204`. Exige reautenticação recente. Último método → `409 conflito` (`ultimo_metodo`, atômico). Método de outro usuário → `404`. Avisa os métodos que ficam (`metodo_removido`). Desvincular não estorna recompensa; o número nunca mais rende (Q-72).
+- **POST /me/age-verification** `{ method: "estimativa_facial"|"documento" }` → `201 { id, status: "pendente", redirectUrl, expiresAt }` (sessão de 30 min, Q-71; `redirectUrl` com host do provedor permitido). Erros: `403 funcionalidade_desligada` (flag `ageVerification`), `409 conflito` (`ja_verificada`), `429 limite_excedido` (3 por dia, configurável, Q-67), `403 cadastro_pendente`.
+- **GET /me/age-verification** → `{ status: "nao_iniciada"|"pendente"|"aprovado"|"reprovado"|"expirado", reason?: "divergencia_data"|"reprovado_provedor", method?, updatedAt? }`. Resultado só pelo servidor (callback do provedor). Menor detectado → conta congelada (ENT10, `403 menor_de_idade` nas chamadas seguintes). Data do documento diferente da declarada → `reprovado` + `divergencia_data`, para revisão (Q-70).
+- Mock-only: cenário `bonus-ligado` (boas-vindas 100 e telefone 50, só para teste); `GET /__mock/age/{id}` (página do provedor fake); `POST /__mock/age/{id}/complete { result: "aprovado"|"reprovado"|"menor"|"divergente" }` (simula o callback).
 
 ### Mock-only (Fase 1b)
 - `GET /__mock/outbox?destination=...` → `{ code }` do último código enviado (para E2E). Nunca usado pelo app.
