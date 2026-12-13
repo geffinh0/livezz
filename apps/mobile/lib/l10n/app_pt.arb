@@ -471,5 +471,28 @@
         "type": "int"
       }
     }
-  }
+  },
+  "ageTitle": "Verificação de idade",
+  "ageIntroTitle": "Confirme que você é maior de idade",
+  "ageIntroBody": "Para transmitir e sacar, confirmamos sua idade com um parceiro especializado. Escolha como prefere fazer.",
+  "ageMethodFace": "Estimativa pelo rosto",
+  "ageMethodDocument": "Foto do documento",
+  "agePrivacyNote": "A verificação é feita na página do parceiro. Não guardamos a foto do seu rosto nem do documento.",
+  "agePendingTitle": "Verificação em andamento",
+  "agePendingBody": "Termine na página do parceiro. Se você fechou antes de terminar, continue de onde parou.",
+  "ageContinue": "Continuar verificação",
+  "ageApprovedTitle": "Idade confirmada",
+  "ageApprovedBody": "Tudo certo. Você já pode usar os recursos que pedem idade confirmada.",
+  "ageNeedsDocumentTitle": "Precisamos do seu documento",
+  "ageNeedsDocumentBody": "Não deu para confirmar sua idade pelo rosto. Envie a foto de um documento com data de nascimento.",
+  "ageRejectedTitle": "Não deu para confirmar sua idade",
+  "ageRejectedBody": "O parceiro não conseguiu concluir a verificação. Tente de novo com boa iluminação ou use outro método.",
+  "ageExpiredTitle": "A verificação expirou",
+  "ageExpiredBody": "A sessão ficou aberta tempo demais sem terminar. Comece de novo.",
+  "ageReviewTitle": "Em análise pela equipe",
+  "ageReviewBody": "Precisamos conferir alguns dados. Avisaremos quando a análise terminar; até lá não é possível tentar de novo.",
+  "ageLimitReached": "Você atingiu o limite de tentativas de hoje. Tente de novo amanhã.",
+  "ageProviderTitle": "Verificação de idade",
+  "ageProviderWebHint": "Abra este endereço para continuar a verificação:",
+  "ageProviderBack": "Voltar ao app"
 }

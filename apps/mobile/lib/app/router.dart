@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../core/auth/pending_action.dart';
 import '../core/auth/session.dart';
 import '../features/account/presentation/linked_accounts_screen.dart';
+import '../features/age/presentation/age_verification_screen.dart';
 import '../features/auth/presentation/code_screen.dart';
 import '../features/auth/presentation/email_screen.dart';
 import '../features/auth/presentation/google_test_screen.dart';
@@ -159,6 +160,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.linkedAccounts,
         builder: (c, s) => const LinkedAccountsScreen(),
+      ),
+      GoRoute(
+        path: Routes.ageVerification,
+        builder: (c, s) => const AgeVerificationScreen(),
       ),
       GoRoute(
         path: Routes.minorBlocked,

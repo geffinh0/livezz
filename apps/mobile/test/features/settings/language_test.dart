@@ -90,6 +90,8 @@ void main() {
       expect(c.read(localeProvider), const Locale('en'));
       expect(api.saved, ['en']);
       expect(store.data['app.language'], 'en');
+      // A tela lê a config (entrada do ENT09): espera a carga terminar.
+      await t.pumpAndSettle();
     },
   );
 

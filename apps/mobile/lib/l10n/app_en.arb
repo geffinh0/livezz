@@ -315,5 +315,28 @@
         "type": "int"
       }
     }
-  }
+  },
+  "ageTitle": "Age verification",
+  "ageIntroTitle": "Confirm you are an adult",
+  "ageIntroBody": "To go live and withdraw, we confirm your age with a specialized partner. Choose how you prefer to do it.",
+  "ageMethodFace": "Face age estimation",
+  "ageMethodDocument": "Photo of an ID document",
+  "agePrivacyNote": "Verification happens on the partner's page. We don't keep the photo of your face or document.",
+  "agePendingTitle": "Verification in progress",
+  "agePendingBody": "Finish on the partner's page. If you closed it before finishing, continue where you left off.",
+  "ageContinue": "Continue verification",
+  "ageApprovedTitle": "Age confirmed",
+  "ageApprovedBody": "All set. You can now use the features that require a confirmed age.",
+  "ageNeedsDocumentTitle": "We need your ID document",
+  "ageNeedsDocumentBody": "We couldn't confirm your age from your face. Send a photo of an ID document with your date of birth.",
+  "ageRejectedTitle": "We couldn't confirm your age",
+  "ageRejectedBody": "The partner couldn't complete the verification. Try again in good lighting or use another method.",
+  "ageExpiredTitle": "Verification expired",
+  "ageExpiredBody": "The session stayed open too long without finishing. Start again.",
+  "ageReviewTitle": "Under review by our team",
+  "ageReviewBody": "We need to check some details. We'll let you know when the review is done; until then you can't try again.",
+  "ageLimitReached": "You've reached today's attempt limit. Try again tomorrow.",
+  "ageProviderTitle": "Age verification",
+  "ageProviderWebHint": "Open this address to continue the verification:",
+  "ageProviderBack": "Back to the app"
 }

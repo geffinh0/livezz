@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/providers.dart';
 import '../../../app/routes.dart';
 import '../../../core/auth/session.dart';
+import '../../../core/config/application/config_controller.dart';
 import '../../../core/i18n/locales.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/test_id.dart';
@@ -57,6 +58,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: Text(l.accountsTitle),
                   trailing: const Icon(Symbols.chevron_right),
                   onTap: () => context.push(Routes.linkedAccounts),
+                ),
+              ),
+            // ENT09: com conta e com a verificação ligada pelo comprador.
+            if (ref.watch(sessionProvider) != null &&
+                (ref
+                        .watch(configControllerProvider)
+                        .value
+                        ?.isEnabled('ageVerification') ??
+                    false))
+              TestId(
+                'settings.age',
+                child: ListTile(
+                  leading: const Icon(Symbols.verified_user),
+                  title: Text(l.ageTitle),
+                  trailing: const Icon(Symbols.chevron_right),
+                  onTap: () => context.push(Routes.ageVerification),
                 ),
               ),
             Padding(

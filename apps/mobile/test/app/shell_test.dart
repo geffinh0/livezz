@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,30 +8,10 @@ import 'package:livezz_mobile/app/router.dart';
 import 'package:livezz_mobile/app/routes.dart';
 import 'package:livezz_mobile/core/auth/secure_store.dart';
 import 'package:livezz_mobile/core/auth/session.dart';
-import 'package:livezz_mobile/core/auth/token_source.dart';
 import 'package:livezz_mobile/core/config/data/key_value_store.dart';
-import 'package:livezz_mobile/core/realtime/envelope.dart';
-import 'package:livezz_mobile/core/realtime/realtime_client.dart';
 
+import '../helpers/fake_realtime.dart';
 import '../helpers/harness.dart';
-
-class FakeRealtime extends RealtimeClient {
-  FakeRealtime()
-    : super(uri: Uri.parse('ws://x'), tokens: const NoTokenSource());
-  final _events = StreamController<Envelope>.broadcast();
-  @override
-  Stream<Envelope> on(String type) =>
-      _events.stream.where((e) => e.type == type);
-  void emit(String type, Map<String, dynamic> data) => _events.add(
-    Envelope(
-      v: 1,
-      id: '$type-${DateTime.now().microsecond}',
-      type: type,
-      ts: DateTime.now(),
-      data: data,
-    ),
-  );
-}
 
 void main() {
   late MemoryStore store;
