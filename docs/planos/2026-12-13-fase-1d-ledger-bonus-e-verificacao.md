@@ -1,84 +1,81 @@
 # Plano 1d — Ledger mínimo, bônus, telefone com recompensa, contas vinculadas e verificação forte de idade
 
 Itens: **ENT13, ENT14, ENT15, ENT09** + **ADR 0013 (ledger mínimo)**.
-Decisões: Q-56, Q-57, Q-60, Q-61, Q-62, Q-67, Q-69, Q-70, Q-71, Q-72 (`docs/QUESTOES-ABERTAS.md`). Base: rascunho `2026-11-21-fase-1d-ledger-bonus-e-verificacao.md` (revisões de arquitetura e segurança do plano 1c).
+Decisões: Q-56, Q-57, Q-60, Q-61, Q-62, Q-67, Q-69 a Q-79 (`docs/QUESTOES-ABERTAS.md`). Revisado pelo `arquiteto` e pelo `revisor-seguranca` (ajustes já incorporados abaixo).
 
 ## Como cada critério será atendido
 
 ### Ledger mínimo (ADR 0013) — base do ENT13 e do ENT14
-- `ContaLedger` por (dono, moeda, tipo); `TransacaoLedger` com `chave_idempotencia` única **por usuário** e hash do pedido; `LancamentoLedger` imutável; **soma zero por moeda** em toda transação (RN-26).
-- Moedas: `moeda_paga`, `moeda_gratis`, `diamante`, `diamante_bonus` (RN-30). Neste plano só se movimenta `moeda_gratis` (tipo `bonus`).
-- Contrapartida: conta de sistema **"emissão promocional"** em `moeda_gratis`, a única que pode ficar negativa.
-- Saldo **derivado** da soma dos lançamentos (no mock); a ADR registra o `saldo_cache` + `versao` para o banco real.
-- Estorno = nova transação com `transacao_original_id`, motivo e autor (RN-26) — modelado, sem uso neste plano.
-- `GET /wallet` e `wallet.updated` já no formato completo de ECO01 (`coins`, `freeCoins`, `diamonds`, `bonusDiamonds`), para o app não mudar na Fase 4.
+- Um único caminho de escrita, **`postTransaction`, síncrono** (sem `await`): confere inteiro seguro, contas da mesma moeda, **soma zero por moeda** (RN-26), conta de usuário nunca negativa; grava transação e lançamentos de uma vez.
+- Contas: usuário `carteira` em `moeda_paga`/`moeda_gratis`/`diamante`/`diamante_bonus` (RN-30); sistema `emissao_promocional` em `moeda_gratis` (única que pode ficar negativa), com **teto diário configurável** e alerta a 80% (Q-74).
+- **Idempotência em duas peças:** `RegistroIdempotencia` (usuário, operação, chave do cliente → hash do pedido + resposta gravada) e `chave_negocio` única e opcional na transação (ex.: `reward:welcome:<userId>`), que impede dois créditos mesmo com chaves diferentes.
+- Saldo derivado no mock; `saldo_cache` + `versao` no banco real (ADR). `balanceVersion` monótono por usuário na carteira e no evento, para o app descartar evento velho.
+- `GET /wallet` e `wallet.updated`: `coins` = **total gastável** (pagas + grátis), `freeCoins` = parte grátis (informativa), `diamonds`, `bonusDiamonds`, `balanceVersion`. A tela de saldo é do ECO01 (Fase 4); o app deste plano usa a resposta do resgate.
 
 ### ENT13 Bônus de boas-vindas
-- Valor e liga/desliga em `ConfigEconomia.bonus.boas_vindas` (padrão desligado, Q-60); cenário `/__mock/scenario/bonus-ligado` liga com valores de teste.
-- Elegibilidade (servidor): cadastro completo, idade não bloqueada, conta ativa, **com telefone** (Q-62), e nenhuma `ConcessaoBonus` de boas-vindas para o mesmo aparelho, telefone (HMAC) ou sujeito de verificação (RN-31; Q-69: sobrevive à exclusão).
-- `GET /me` traz `offers` (o que o servidor decidiu); o app mostra o overlay com o valor e o botão "Resgatar" → `POST /rewards/claim { kind: "welcome" }` + `Idempotency-Key`; chave determinística do servidor (`reward:welcome:<userId>`) impede dois créditos mesmo com chaves diferentes.
+- Config em `ConfigEconomia.bonus.boas_vindas { ativo, moedas }` (padrão desligado, Q-60); cenário `bonus-ligado` liga com valores de teste.
+- Elegível (servidor, no resgate — nunca pelo que estava na oferta): conta ativa, cadastro completo **depois** de o bônus ser ligado (Q-77), idade não bloqueada, **com telefone** (Q-62), dentro do teto diário, e sem `ConcessaoBonus` de boas-vindas para o mesmo aparelho, telefone (HMAC) ou sujeito verificado (HMAC) (RN-31, Q-69, Q-76).
+- `GET /me.offers` mostra o que o servidor decidiu; overlay com valor e "Resgatar" → `POST /rewards/claim { kind: "welcome" }` + `Idempotency-Key`. Valor vigente no resgate, gravado na concessão com a versão da config.
 
 ### ENT14 Vincular telefone com recompensa
-- Oferecido uma vez, depois do cadastro, a quem entrou por e-mail/Google, **quando a recompensa ou o bônus estiver ligado**; "Agora não" grava `oferta_telefone_vista_em`.
-- Vincular usa o mesmo fluxo do ENT15; a recompensa vem por `POST /rewards/claim { kind: "phone_link" }` (uma vez por número, RN-31; Q-72: desvincular não estorna e o número nunca mais rende).
+- Oferecido uma vez, depois do cadastro, a quem entrou por e-mail/Google, quando a recompensa ou o bônus estiver ligado; "Agora não" → `POST /me/phone-offer/dismiss`.
+- Vínculo pelo fluxo do ENT15. Recompensa uma vez **por conta, por número e por aparelho** (RN-31); desvincular não estorna e o número nunca mais rende (Q-72).
+- Quem fica elegível às duas (boas-vindas + telefone) vê **uma tela só** com o total e o detalhe; um botão resgata as duas (duas transações, Q-79).
 
 ### ENT15 Contas vinculadas
-- Perfil → Configurações → "Contas vinculadas": lista (telefone e e-mail mascarados, Google), vincular telefone (código), e-mail (código + senha) e Google (conta de teste), desvincular com confirmação.
-- **Reautenticação recente** (≤ 5 min): a sessão nova conta como recente; depois disso, `POST /me/reauth` com a senha ou com código enviado a um método já vinculado. Sem ela → `401 reautenticacao_necessaria` e o app pede a prova.
-- Código de vínculo: `purpose: "link"`, autenticado e amarrado ao usuário; o conflito ("já é de outra conta") só aparece **depois** do código validado (anti-enumeração).
-- Último método: `409 conflito` (`ultimo_metodo`), checado de forma atômica. Aviso (AvisoConta) a todos os métodos antigos ao vincular ou desvincular.
+- Perfil → Configurações → "Contas vinculadas": lista mascarada, vincular telefone (código), e-mail (código + senha), Google (conta de teste), desvincular com confirmação.
+- **Reautenticação recente** (janela em ConfigAuth, padrão 5 min): `POST /me/reauth` com senha, com código enviado a um método da conta (o servidor escolhe o destino pelo `methodId`) ou com um idToken novo do Google. Senha com o mesmo controle de força bruta do login. Sem prova → `403 reautenticacao_necessaria`.
+- Sessão nova conta como recente, **exceto** sessão de aparelho novo ou logo após redefinir a senha: aí desvincular exige prova por um método **diferente** do usado para entrar (Q-73).
+- Códigos autenticados em rota própria `POST /me/codes { purpose: "link"|"reauth", ... }`, guardados por (finalidade, usuário, destino), com limite por conta além de destino e IP. Conflito "já é de outra conta" só **depois** do código validado; identificador de conta congelada (Q-65) é recusado.
+- Último método: `409 conflito` (`ultimo_metodo`), atômico. Avisos: aos métodos que ficam e **ao método removido** ("não foi você?").
 
 ### ENT09 Verificação forte de idade (conector fake, Q-57)
-- Perfil → "Verificação de idade" (até o TRA01 existir). Escolhe o método (estimativa facial ou documento) → `POST /me/age-verification` → abre a página do provedor (WebView; no web de teste, o endereço).
-- Estados: pendente → aprovado | reprovado | expirado (sessão abandonada em 30 min, Q-71). Resultado **só pelo servidor** (callback do provedor; no mock `/__mock/age/{id}/complete`), evento `age.verification.updated` e `GET /me/age-verification` ao voltar ao app.
-- Menor detectado → congela a conta (ENT10). Data do documento diferente da declarada → reprovado com motivo `divergencia_data`, para revisão (Q-70).
-- 3 sessões por dia, configurável (Q-67) → `429 limite_excedido`. Flag `ageVerification` desligada → rota `403 funcionalidade_desligada` e o app esconde o fluxo.
-- "Reprovado não transmite nem saca": regra `requireAgeVerified` no servidor, pronta para TRA01 e para o portal (testada agora).
+- Perfil → "Verificação de idade". Escolhe o método → `POST /me/age-verification` → página do provedor (WebView só com o domínio do provedor, sem ponte JavaScript nem token na URL; no web de teste, o endereço).
+- Resultado só pelo servidor: **`POST /webhooks/age/{provider}`** com assinatura conferida pelo conector, que depois consulta `getResult` (não confia no corpo). A página fake do mock chama esse mesmo webhook (mesmo caminho do backend real). Sessão presa ao usuário, de uso único; resultado depois de `expirado` é ignorado.
+- Ordem das decisões: menor (documento ou estimativa < 18) → **congela (ENT10)**; estimativa facial abaixo de **21** (Q-78, configurável) → `reprovado` com motivo `precisa_documento`; data do documento ≠ declarada → `reprovado` `divergencia_data`, **em revisão**, novas tentativas bloqueadas (Q-70, Q-75); mesmo sujeito já aprovado em outra conta ativa → revisão; senão `aprovado`.
+- Limites: 3 sessões por dia por usuário (Q-67), também por aparelho e IP; contadas no início (expirada conta); a sessão pendente é reaproveitada; o dia vira no fuso do tenant. `expirado` = 30 min sem terminar (Q-71).
+- `requireAgeVerified` (TRA01, portal): com a flag ligada, sem `aprovado` → `403 verificacao_idade_necessaria` (`details.status`); com a flag desligada, não exige (critério do ENT09).
+- Vocabulário único (tabela no API.md): conector `aprovado|reprovado|pendente` + `adult`, `estimatedAge`, `documentBirthDate` (só em memória), `subjectId` → `GET /me/age-verification.status` e `Usuario.situacao_idade` (`verificada`, `reprovada`, `menor_bloqueado`).
 
-## Contratos (escritos como `proposto` antes do código)
-- `GET /wallet`, `POST /rewards/claim`, `POST /me/phone-offer/dismiss`, `GET /me` (`offers`), `POST /me/reauth`, `GET|POST|DELETE /me/login-methods`, `POST /auth/code/send` (`link`, `reauth`, autenticados), `POST|GET /me/age-verification`.
-- Eventos: `wallet.updated`, `age.verification.updated`.
-- Erros: `reautenticacao_necessaria` (novo); reusar `conflito` (`ja_recebido`, `ultimo_metodo`, `idempotencia`, `ja_verificada`), `sem_permissao` (`telefone_necessario`), `limite_excedido`, `funcionalidade_desligada`.
-- Mock-only: cenário `bonus-ligado`; `GET /__mock/age/{id}` (página fake) e `POST /__mock/age/{id}/complete { result: "aprovado"|"reprovado"|"menor"|"divergente" }`.
+## Contratos (atualizados em `docs/API.md` e `docs/EVENTOS-TEMPO-REAL.md`, `proposto`)
+- `GET /wallet`, `POST /rewards/claim`, `POST /me/phone-offer/dismiss`, `GET /me.offers`, `POST /me/codes`, `POST /me/reauth`, `GET|POST|DELETE /me/login-methods`, `POST|GET /me/age-verification`, `POST /webhooks/age/{provider}`.
+- Eventos `wallet.updated` (com `balanceVersion`), `age.verification.updated`.
+- Erros: `403 reautenticacao_necessaria` (novo); `403 verificacao_idade_necessaria` (o `idade_nao_verificada` sai do catálogo); motivos novos de `conflito`, `sem_permissao` e `limite_excedido` listados em "Detalhes por código".
 
-## Dados
-- Ledger: ContaLedger, TransacaoLedger, LancamentoLedger (em uso no mock) + chave de idempotência por usuário.
-- Novas: **ConcessaoBonus**, **ReautenticacaoRecente** (na Sessao: `reautenticada_em`).
-- Alteradas: ConfigEconomia.bonus, MetodoLogin (`id`, `criado_em`), Usuario (`oferta_telefone_vista_em`), VerificacaoIdade (em uso no mock; `expira_em`, `motivo`, `sujeito_hmac`), AvisoConta (`metodo_vinculado`, `metodo_removido`).
-
-## Mudanças por camada
-- **mock-server:** `ledger/` (núcleo + idempotência), `rewards/`, `methods/` (vínculo e reautenticação), `age/` (verificação), conector fake de idade alinhado; cenários; testes de contrato.
-- **app:** `features/wallet` (só dados neste plano), `features/rewards` (overlay ENT13, oferta ENT14), `features/account` (Contas vinculadas + reautenticação), `features/age_verification`.
-- **design system:** `AppRadioGroup` e `AppSuggestionChips` (M-061) se as telas novas precisarem.
+## Dados (DATABASE.md, `proposta`)
+- Ledger: ContaLedger (tipo `emissao_promocional`), TransacaoLedger (`chave_negocio`), LancamentoLedger; **RegistroIdempotencia**.
+- **ConcessaoBonus** (uma linha por identificador: tipo de bônus, tipo de identificador, valor HMAC — únicos), com valor e versão da config.
+- CodigoVerificacao (`link`, `reauth`, `usuario_id`), Sessao (`reautenticada_em`, `origem`: login normal, aparelho novo, pós-redefinição), MetodoLogin (`id`, `criado_em`), Usuario (`oferta_telefone_vista_em`, `cadastro_completo_em`), VerificacaoIdade (`expira_em`, `motivo`, `em_revisao`, `sujeito_hmac`, `idade_estimada`), AvisoConta (`metodo_vinculado`, `metodo_removido`).
+- Config: ConfigEconomia.bonus (+ teto diário), ConfigAuth (janela de reautenticação), **ConfigVerificacaoIdade** (sessões por dia, validade da sessão, idade estimada mínima).
 
 ## Riscos
-- **Dinheiro:** primeira movimentação de valor → ADR 0013, `revisor-seguranca`, testes obrigatórios de `.claude/rules/dinheiro.md`.
-- **Sequestro de conta:** vincular/desvincular só com reautenticação recente; avisos aos métodos antigos.
-- **Menores:** verificação só pelo servidor; menor detectado congela; divergência vai para revisão.
-- **Custo:** cada sessão no provedor real custa → limite diário.
-- **Jurídico:** Q-41 segue aberta.
+- **Dinheiro:** ADR 0013 e contratos revisados pelo `revisor-seguranca` **no passo 1**, antes do código de valor.
+- **Sequestro de conta:** reautenticação, prova por outro método em sessão de aparelho novo, avisos com "não foi você?".
+- **Menores e documentos:** decisão só no servidor, webhook assinado, divergência e sujeito repetido para revisão.
+- **Identidade do aparelho:** até M-052 (atestação), a barreira real do RN-31 é o telefone (registrado na ADR).
+- **Custo do provedor:** limites por usuário, aparelho e IP.
 
 ## Testes
-- Contrato (mock): soma zero, saldo derivado, mesma chave repetida, mesma chave com corpo diferente, N resgates concorrentes com chaves diferentes → um crédito, flag desligada, conta suspensa/sancionada, sem telefone, RN-31 por aparelho/telefone/verificação, desvincular e vincular de novo não rende; reautenticação; último método concorrente; conflito só depois do código; verificação: limite diário, expiração, menor → ENT10, divergência, flag desligada, sessão de outro usuário → 404.
-- Unitários e widget de cada tela nova (pt/en, fonte 2x, erro, sem conexão).
-- E2E web: `ENT13.cjs`, `ENT14.cjs`, `ENT15.cjs` (+ último método), `ENT09.cjs` (aprovado) e `ENT09-reprovado.cjs`.
+- Dinheiro (por HTTP, `Promise.all`): soma zero, inteiro seguro, saldo nunca negativo, mesma chave repetida, mesma chave com outro pedido, N resgates concorrentes com chaves diferentes → um crédito, **dois usuários concorrendo pelo mesmo telefone/aparelho**, flag desligada, teto diário, conta suspensa/sancionada, sem telefone, cadastro anterior ao bônus.
+- Contas vinculadas: sem reautenticação, reautenticação por senha (com força bruta), código e Google; sessão de aparelho novo exigindo outro método; código de B não substitui o de A; conflito só depois do código; identificador bloqueado; último método concorrente; avisos.
+- Verificação: limite diário (usuário, aparelho, IP), sessão pendente reaproveitada, expiração, webhook sem assinatura → recusado, sessão de outro usuário → 404, menor → ENT10 ponta a ponta, estimativa < 21, divergência e bloqueio de novas tentativas, sujeito repetido, flag desligada, `requireAgeVerified`.
+- Widget de cada tela nova (pt/en, fonte 2x, erro, sem conexão). E2E web: `ENT13.cjs`, `ENT14.cjs`, `ENT15.cjs`, `ENT15-ultimo.cjs`, `ENT09.cjs`, `ENT09-reprovado.cjs`.
 
-## Passos
-1. Contratos (API, EVENTOS), DATABASE (`proposta`), ADR 0013.
-2. mock: núcleo do ledger + idempotência + `GET /wallet` + `wallet.updated` + testes de dinheiro.
-3. mock: reautenticação, `code/send` (`link`, `reauth`), métodos vinculados (listar, vincular, desvincular) + avisos + testes.
-4. mock: recompensas (config, `offers`, claim, RN-31, oferta dispensada) + testes.
-5. mock: verificação forte (conector, sessões, limite, expiração, complete, evento, menor, divergência, `requireAgeVerified`) + testes.
-6. app: dados (carteira, recompensas, métodos, verificação) + `offers` no `/me` + testes unitários.
-7. app: ENT15 (Contas vinculadas + reautenticação) + widget.
-8. app: ENT13 overlay e ENT14 oferta + widget.
-9. app: ENT09 tela + widget.
-10. E2E web dos itens.
-11. Conferir testes do plano; verificador; revisões; correções; verificador final; documentos.
+## Passos (fatiados por item: mock → app → E2E)
+1. Contratos, DATABASE (`proposta`), ADR 0013 ajustada; `revisor-seguranca` na ADR e nos contratos.
+2. mock: núcleo do ledger (`postTransaction`, idempotência, teto, `GET /wallet`, evento) + testes de dinheiro.
+3. mock: recompensa de boas-vindas (config, elegibilidade, RN-31, claim, `offers`) + testes.
+4. app: overlay do ENT13 + widget + E2E `ENT13.cjs` (conta por telefone).
+5. mock: `POST /me/codes`, reautenticação, métodos vinculados (listar, vincular, desvincular, avisos, origem da sessão) + testes.
+6. app: Contas vinculadas + reautenticação + widget + E2E `ENT15*.cjs`.
+7. mock + app: oferta do telefone (ENT14), recompensa e tela única com o total + testes + E2E `ENT14.cjs`.
+8. mock: verificação forte (conector ampliado, webhook, sessões, limites, decisões, `requireAgeVerified`) + testes.
+9. app: tela do ENT09 + widget + E2E `ENT09*.cjs`.
+10. Conferir testes do plano; verificador; revisões (código, UX, segurança, dados); correções; verificador final; documentos.
 
 ## Fora do escopo
-- Compras, presentes, saques e extrato (Fase 4); tela de saldo (ECO01).
-- Provedor real de verificação (Fase 12, Q-35); painel para revisar divergências e contas congeladas (ADM).
-- Sessões ativas/outros aparelhos (CFG02).
+- Compras, presentes, saques, extrato e tela de saldo (Fase 4, ECO01).
+- Provedor real de verificação (Fase 12, Q-35); painel para revisar divergências, contas congeladas e teto de bônus (ADM).
+- Sessões ativas e outros aparelhos (CFG02).
 
 Status: aguardando aprovação

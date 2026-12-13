@@ -13,16 +13,18 @@ O bônus de boas-vindas (ENT13) e a recompensa por vincular telefone (ENT14) cre
 
 ## Decisão
 Opção 3.
-- **Contas (`ContaLedger`):** uma por (dono, moeda, tipo). Dono `usuario` ou `sistema`. Moedas: `moeda_paga`, `moeda_gratis`, `diamante`, `diamante_bonus`. A conta de sistema **"emissão promocional"** (`moeda_gratis`) é a contrapartida dos bônus e a **única** que pode ficar negativa; toda conta de usuário nunca fica negativa.
-- **Transação (`TransacaoLedger`):** tipo (`bonus` agora), `chave_idempotencia` única por usuário + hash do pedido, `referencia_tipo/id` (ex.: `ConcessaoBonus`), descrição, `criado_por` (`sistema` agora), `transacao_original_id` (estorno), criada em. **Imutável.**
+- **Contas (`ContaLedger`):** uma por (dono, moeda, tipo). Usuário: tipo `carteira` em `moeda_paga`, `moeda_gratis`, `diamante`, `diamante_bonus`. Sistema: tipo `emissao_promocional` em `moeda_gratis`, contrapartida dos bônus e a **única** que pode ficar negativa, com **teto diário configurável** e alerta a 80% (Q-74). Conta de usuário nunca fica negativa.
+- **Transação (`TransacaoLedger`):** tipo (`bonus` agora), `chave_negocio` única e opcional (ex.: `reward:welcome:<userId>`), `referencia_tipo/id` (ex.: `ConcessaoBonus`), descrição, `criado_por` (`sistema` agora), `transacao_original_id` (estorno), criada em. **Imutável.**
 - **Lançamentos (`LancamentoLedger`):** inteiros com sinal; a soma por moeda numa transação é **zero**, conferida antes de gravar (senão a transação inteira é recusada).
 - **Saldo:** derivado da soma dos lançamentos no mock. No banco real: `saldo_cache` + `versao` na conta, atualizados na mesma transação do banco, com controle de concorrência otimista; o saldo derivado é a auditoria.
-- **Idempotência:** toda operação de valor exige `Idempotency-Key`. A mesma chave com o mesmo pedido devolve o mesmo resultado sem novo efeito; com pedido diferente → `409 conflito` (`idempotencia`). Para bônus, além disso, uma **chave determinística do servidor** (`reward:<tipo>:<referência>`) impede dois créditos mesmo com chaves diferentes.
-- **Concorrência:** checar elegibilidade e gravar num passo só (no mock, sem `await` no meio; no banco real, restrição única + transação).
+- **Idempotência em duas peças:** (a) `RegistroIdempotencia` (usuário, operação, chave do cliente) → hash do pedido + resposta gravada: a mesma chave com o mesmo pedido devolve a mesma resposta sem novo efeito; com pedido diferente → `409 conflito` (`idempotencia`). Toda operação de valor exige `Idempotency-Key`. (b) `chave_negocio` na transação, definida pelo servidor, impede dois créditos do mesmo fato mesmo com chaves de cliente diferentes. A unicidade do RN-31 (por aparelho, telefone e sujeito verificado) fica na ConcessaoBonus, uma linha por identificador.
+- **Concorrência:** um único caminho de escrita, `postTransaction`, síncrono: confere inteiro seguro, contas da mesma moeda, soma zero e saldo de usuário não negativo, e grava tudo de uma vez. Elegibilidade e gravação no mesmo trecho sem `await` (no mock); no banco real, restrições únicas + transação.
+- **Saldo para o app:** `coins` = total gastável, `freeCoins` = parte grátis, e `balanceVersion` monótono por usuário (descarta evento velho).
 - **Estorno:** nova transação com lançamentos invertidos, `transacao_original_id`, motivo e autor (RN-26). Nada é apagado.
 
 ## Consequências
 - A Fase 4 acrescenta tipos de transação e contas (receita, reserva de saque, comissão), sem mudar o modelo.
 - `GET /wallet` e `wallet.updated` já saem no formato completo do ECO01 (`coins`, `freeCoins`, `diamonds`, `bonusDiamonds`).
 - Testes obrigatórios de dinheiro desde já: soma zero, mesma chave repetida, mesma chave com outro pedido, concorrência, flag desligada, conta suspensa.
+- Até haver atestação do aparelho (M-052), reinstalar o app gera aparelho novo: a barreira real do RN-31 é o **telefone** (e o sujeito verificado).
 - `docs/DATABASE.md` passa ContaLedger, TransacaoLedger e LancamentoLedger para "em uso no mock" quando o plano 1d for implementado.

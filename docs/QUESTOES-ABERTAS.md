@@ -94,3 +94,10 @@
 | Q-70 | ENT09: provedor diz adulto, mas a data do documento difere da declarada | Reprova (motivo `divergencia_data`) e vai para revisão da equipe; a data declarada não muda sozinha | 2026-12-13 |
 | Q-71 | ENT09: o que é "expirado" | Sessão abandonada: começou e não terminou em 30 min (configurável); pode tentar de novo (conta nas 3 por dia). A aprovação não vence | 2026-12-13 |
 | Q-72 | ENT14/ENT15: desvincular o telefone que rendeu recompensa | As moedas ficam (sem estorno); o número nunca mais rende recompensa, nesta ou em outra conta (RN-31) | 2026-12-13 |
+| Q-73 | ENT15: sessão de aparelho novo ou logo após redefinir a senha pode desvincular métodos? | Só provando por um método diferente do usado para entrar; o método removido recebe aviso "não foi você?" | 2026-12-13 |
+| Q-74 | Ledger: teto da conta "emissão promocional" | Teto diário de moedas grátis emitidas, configurável pelo comprador (desligado até ele definir); alerta a 80%; ao bater, o resgate é recusado com "tente mais tarde" | 2026-12-13 |
+| Q-75 | ENT09: tentar de novo com divergência de data em revisão | Não: novas tentativas ficam bloqueadas até a equipe decidir | 2026-12-13 |
+| Q-76 | RN-31: HMAC do sujeito verificado após a exclusão da conta | Mantém só o HMAC, como na Q-69 (confirmar com o jurídico em Q-33/Q-41); chave do HMAC em variável de ambiente própria | 2026-12-13 |
+| Q-77 | ENT13: contas antigas recebem quando o bônus for ligado? | Não: só quem completar o cadastro depois que o bônus foi ligado | 2026-12-13 |
+| Q-78 | ENT09: idade estimada mínima na estimativa facial | 21 anos, configurável; abaixo disso a pessoa é convidada a usar documento | 2026-12-13 |
+| Q-79 | ENT13 + ENT14: as duas ofertas para quem vincula o telefone | Uma tela só com o total e o detalhe; um botão resgata as duas (duas transações no servidor) | 2026-12-13 |
