@@ -184,7 +184,7 @@ Detalhes por código: `menor_de_idade` → `{ protocol }`; `verificacao_idade_ne
 ### Economia
 | Método | Caminho | Descrição | Usado por | Status |
 | --- | --- | --- | --- | --- |
-| GET | /wallet | Saldos | ECO01, ENT13 | proposto (plano 1d: formato completo, só bônus movimenta) |
+| GET | /wallet | Saldos | ECO01, ENT13 | no mock (plano 1d: formato completo, só bônus movimenta) |
 | GET | /wallet/statement?type=&from=&to=&cursor= | Extrato | ECO06 | proposto |
 | GET | /store/packages · /store/offers | Pacotes e ofertas | ECO02, ECO04, PRE10 | proposto |
 | POST | /store/play/verify | Validar compra da Google Play e creditar | ECO02 | proposto |

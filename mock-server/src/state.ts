@@ -1,3 +1,4 @@
+import { createLedgerStore, type LedgerStore } from './ledger/ledger.js';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,6 +87,8 @@ export interface State {
   auth: AuthStore;
   tenant: { id: string; appName: string; timezone: string };
   profileLists: ProfileLists;
+  /** Ledger mínimo (ADR 0013). */
+  ledger: LedgerStore;
 }
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -143,6 +146,7 @@ export function createState(tenantId = 'liveapp'): State {
     auth: seedAuth(createAuthStore()),
     tenant: { id: tenant.id, appName: tenant.appName, timezone: tenant.timezone },
     profileLists: readJson<ProfileLists>(join(fixturesDir, 'profile.json')),
+    ledger: createLedgerStore(),
   };
 }
 

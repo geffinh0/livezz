@@ -277,16 +277,16 @@ Usada por: MSG02–MSG12, CFG10 · id, conversa_id, autor_id, tipo (`texto`, `im
 ### ConcessaoBonus — proposta (plano 1d)
 Usada por: ENT13, ENT14, RN-31 · id, tipo_bonus (`boas_vindas`, `telefone`), usuario_id, moedas, versao_config, transacao_id, criado_em; e uma linha de **identificador** por concessão: (tipo_bonus, tipo_identificador `conta`|`aparelho`|`telefone`|`sujeito_verificado`, valor_hmac 🔒) **único** (telefone normalizado em E.164 antes do HMAC). Nunca apagada, nem ao desvincular o telefone ou excluir a conta (só os HMAC ficam, Q-69, Q-72, Q-76).
 
-### RegistroIdempotencia — proposta (plano 1d, ADR 0013)
+### RegistroIdempotencia — em uso no mock (plano 1d, ADR 0013; `LedgerStore.idempotency`)
 Usada por: toda operação de valor · usuario_id, operacao (ex.: `rewards.claim`), chave (Idempotency-Key do cliente), hash_pedido, resposta (status + corpo), criado_em. Único por (usuario_id, operacao, chave). Mesma chave com outro pedido → `409 conflito`. Grava só respostas definitivas (2xx e `409 ja_recebido`); 429/5xx não. No banco real: reservado como `em_andamento` por INSERT único antes do efeito; pedido simultâneo com a mesma chave → `409 conflito` (`em_andamento`). Retenção: 24 h.
 
-### ContaLedger — proposta (plano 1d: em uso no mock só para bônus, ADR 0013; tipos usados: usuário `carteira`, sistema `emissao_promocional` — única que pode ficar negativa, com teto diário)
+### ContaLedger — em uso no mock (plano 1d, só bônus; ADR 0013; código `mock-server/src/ledger/ledger.ts`; tipos usados: usuário `carteira`, sistema `emissao_promocional` — única que pode ficar negativa, com teto diário)
 Usada por: toda movimentação · campos: id, dono_tipo (`usuario`, `plataforma`, `agencia`, `sistema`), dono_id?, moeda (`moeda_paga`, `moeda_gratis`, `diamante`, `diamante_bonus`, `diamante_reservado`, `real_centavos`), tipo (`carteira`, `receita`, `reserva_saque`, `bonus`, `reembolso`, `estorno`, `comissao`), saldo_cache, versao (controle de concorrência). Plano 1d (proposta): `tipo` inclui `emissao_promocional`; único (dono_tipo, dono_id, moeda, tipo).
 
-### TransacaoLedger — proposta
+### TransacaoLedger — em uso no mock (plano 1d, só bônus)
 Usada por: ECO06 e tudo que envolve valor · campos: id, tipo (`compra`, `presente`, `minuto_pago`, `desbloqueio`, `assinatura`, `item_loja`, `saque`, `reembolso`, `estorno`, `bonus`, `comissao`, `revenda`, `ajuste_admin`, `sorte`), chave_idempotencia (única), referencia_tipo, referencia_id, descricao, criado_por, criado_em. Plano 1d (proposta): `chave_negocio` única e opcional (ex.: `reward:welcome:<userId>`) no lugar da `chave_idempotencia` global (que passa para RegistroIdempotencia); `transacao_original_id` **único** (no máximo um estorno por transação), `motivo`, `criado_por`.
 
-### LancamentoLedger — proposta
+### LancamentoLedger — em uso no mock (plano 1d, só bônus)
 campos: id, transacao_id, conta_id, valor (inteiro com sinal), criado_em. **Invariante:** soma dos lançamentos de uma transação por moeda = 0 (RN-26). Imutável.
 
 ### ConfigEconomia — proposta (versão vigente + histórico)
@@ -475,3 +475,4 @@ Valor inicial no mock: flags de login e anti-bot de `mock-server/fixtures/config
 | 2026-11-22 | Revisões do plano 1c: Usuario (tipo de faixa_etaria_loja, congelada_em, valores de genero/interesses, protocolo derivado, birthDateSet), LimiteIp/LimiteConta de @, ConfigTenant (timezone, supportEmail), notas de Dispositivo e IdentificadorBloqueado | ENT08, ENT10, ENT11, RN-01, Q-68 |
 | 2026-12-13 | Plano 1d (proposta): ConcessaoBonus; ledger para bônus (ADR 0013); ConfigEconomia.bonus com boas-vindas e telefone; VerificacaoIdade (expira_em, motivo, sujeito_hmac); MetodoLogin.id; AvisoConta metodo_vinculado/removido; Usuario.oferta_telefone_vista_em; Sessao.reautenticada_em | ENT09, ENT13, ENT14, ENT15 (Q-70 a Q-72) |
 | 2026-12-13 | Revisões do plano 1d: RegistroIdempotencia; ConcessaoBonus por identificador; TransacaoLedger.chave_negocio; tipos de ContaLedger; ConfigVerificacaoIdade; teto diário de bônus; Sessao.origem; CodigoVerificacao link/reauth; Usuario.cadastro_completo_em | Q-73 a Q-79, ADR 0013 |
+| 2026-12-13 | Ledger mínimo em uso no mock (ContaLedger, TransacaoLedger, LancamentoLedger, RegistroIdempotencia; `postTransaction` síncrono; teto diário) e GET /wallet | Plano 1d passo 2, ADR 0013 |

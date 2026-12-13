@@ -26,6 +26,10 @@ export type ErrorCode =
   | 'conta_banida'
   | 'conflito'
   | 'cadastro_pendente'
+  | 'saldo_insuficiente'
+  | 'reautenticacao_necessaria'
+  | 'sem_permissao'
+  | 'verificacao_idade_necessaria'
   | 'menor_de_idade'
   | 'username_indisponivel'
   | 'erro_interno';
@@ -67,6 +71,16 @@ const messages: Record<ErrorCode, { pt: string; en: string }> = {
   conta_suspensa: { pt: 'Sua conta está suspensa.', en: 'Your account is suspended.' },
   conta_banida: { pt: 'Sua conta foi banida.', en: 'Your account has been banned.' },
   conflito: { pt: 'Isso mudou. Tente de novo.', en: 'This changed. Try again.' },
+  saldo_insuficiente: { pt: 'Saldo insuficiente.', en: 'Insufficient balance.' },
+  reautenticacao_necessaria: {
+    pt: 'Confirme que é você para continuar.',
+    en: 'Confirm it is you to continue.',
+  },
+  sem_permissao: { pt: 'Você não pode fazer isso.', en: 'You cannot do this.' },
+  verificacao_idade_necessaria: {
+    pt: 'Verifique sua idade para continuar.',
+    en: 'Verify your age to continue.',
+  },
   cadastro_pendente: {
     pt: 'Complete seu cadastro para continuar.',
     en: 'Complete your sign-up to continue.',

@@ -11,6 +11,7 @@ import { Hub } from './realtime/hub.js';
 import { attachRealtime } from './realtime/server.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerProfileRoutes } from './routes/profile.js';
+import { registerWalletRoutes } from './routes/wallet.js';
 import { ProfileService } from './profile/service.js';
 import { registerConfigRoutes } from './routes/config.js';
 import { registerDeviceRoutes } from './routes/devices.js';
@@ -91,6 +92,7 @@ export async function buildApp(opts: BuildOptions = {}): Promise<MockServer> {
   registerDeviceRoutes(app, getState, antibot, (ip) => holder.auth.hitIp('device', ip));
   registerAuthRoutes(app, holder.auth, antibot, getState);
   registerProfileRoutes(app, holder.auth, new ProfileService(getState, holder.auth));
+  registerWalletRoutes(app, holder.auth, getState);
   attachRealtime(app, holder.hub, getState, holder.auth);
   registerMockRoutes(app, {
     getState,
