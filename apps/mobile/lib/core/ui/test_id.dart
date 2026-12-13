@@ -9,6 +9,12 @@ class TestId extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      Semantics(identifier: id, container: true, child: child);
+  // A chave pelo id recria o nó de acessibilidade quando o id muda no mesmo
+  // lugar da árvore: o Flutter web não atualiza o atributo de um nó
+  // reaproveitado, e o leitor de tela/E2E ficaria com o id antigo.
+  // Chave própria (registro) para não colidir com `ValueKey(id)` dos testes.
+  Widget build(BuildContext context) => KeyedSubtree(
+    key: ValueKey(('test-id', id)),
+    child: Semantics(identifier: id, container: true, child: child),
+  );
 }
