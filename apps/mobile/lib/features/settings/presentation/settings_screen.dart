@@ -1,7 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/routes.dart';
+import '../../../core/auth/session.dart';
 import '../../../core/i18n/locales.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/test_id.dart';
@@ -44,6 +48,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         'settings',
         child: ListView(
           children: [
+            // ENT15: só com conta.
+            if (ref.watch(sessionProvider) != null)
+              TestId(
+                'settings.accounts',
+                child: ListTile(
+                  leading: const Icon(Symbols.manage_accounts),
+                  title: Text(l.accountsTitle),
+                  trailing: const Icon(Symbols.chevron_right),
+                  onTap: () => context.push(Routes.linkedAccounts),
+                ),
+              ),
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(
                 AppSpace.lg,

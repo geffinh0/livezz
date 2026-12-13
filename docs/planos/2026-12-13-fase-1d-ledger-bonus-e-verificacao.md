@@ -67,7 +67,7 @@ Decisões: Q-56, Q-57, Q-60, Q-61, Q-62, Q-67, Q-69 a Q-79 (`docs/QUESTOES-ABERT
 3. mock: recompensa de boas-vindas (config, elegibilidade, RN-31, claim, `offers`) + testes. ✅
 4. app: overlay do ENT13 + widget + E2E `ENT13.cjs` (conta por telefone). ✅
 5. mock: `POST /me/codes`, reautenticação, métodos vinculados (listar, vincular, desvincular, avisos, origem da sessão) + testes. ✅
-6. app: Contas vinculadas + reautenticação + widget + E2E `ENT15*.cjs`.
+6. app: Contas vinculadas + reautenticação + widget + E2E `ENT15*.cjs`. ✅
 7. mock + app: oferta do telefone (ENT14), recompensa e tela única com o total + testes + E2E `ENT14.cjs`.
 8. mock: verificação forte (conector ampliado, webhook, sessões, limites, decisões, `requireAgeVerified`) + testes.
 9. app: tela do ENT09 + widget + E2E `ENT09*.cjs`.

@@ -272,5 +272,38 @@
       }
     }
   },
-  "rewardsCapped": "Today's gifts are over. Try again later."
+  "rewardsCapped": "Today's gifts are over. Try again later.",
+  "accountsTitle": "Linked accounts",
+  "accountsIntro": "Ways to sign in to your account.",
+  "accountsAddPhone": "Link phone",
+  "accountsAddEmail": "Link email",
+  "accountsRemove": "Unlink",
+  "accountsRemoveTitle": "Unlink {method}?",
+  "@accountsRemoveTitle": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsRemoveBody": "You will no longer be able to sign in this way. We will notify the other contacts on the account.",
+  "accountsLastMethod": "This is your only way to sign in: link another one before removing it.",
+  "accountsInUse": "This contact is already used by another account.",
+  "accountsLinked": "Linked!",
+  "accountsTypePhone": "Phone",
+  "accountsTypeEmail": "Email",
+  "accountsTypeGoogle": "Google",
+  "reauthTitle": "Confirm it is you",
+  "reauthIntro": "For your security, confirm your identity to change how you sign in.",
+  "reauthOtherMethod": "You signed in on a new device: confirm with another sign-in method, different from the one you just used.",
+  "reauthUsePassword": "Confirm with my password",
+  "reauthCodeTo": "Get a code at {method}",
+  "@reauthCodeTo": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "reauthNoOption": "There is no other way to confirm on this device. Sign in on your usual device or contact support."
 }

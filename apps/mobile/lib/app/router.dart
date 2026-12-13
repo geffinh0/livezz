@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/auth/pending_action.dart';
 import '../core/auth/session.dart';
+import '../features/account/presentation/linked_accounts_screen.dart';
 import '../features/auth/presentation/code_screen.dart';
 import '../features/auth/presentation/email_screen.dart';
 import '../features/auth/presentation/google_test_screen.dart';
@@ -155,6 +156,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (c, s) => const InterestsStepScreen(),
       ),
       GoRoute(path: Routes.settings, builder: (c, s) => const SettingsScreen()),
+      GoRoute(
+        path: Routes.linkedAccounts,
+        builder: (c, s) => const LinkedAccountsScreen(),
+      ),
       GoRoute(
         path: Routes.minorBlocked,
         builder: (c, s) => const MinorBlockedScreen(),

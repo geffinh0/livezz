@@ -428,5 +428,38 @@
       }
     }
   },
-  "rewardsCapped": "Os presentes de hoje acabaram. Tente mais tarde."
+  "rewardsCapped": "Os presentes de hoje acabaram. Tente mais tarde.",
+  "accountsTitle": "Contas vinculadas",
+  "accountsIntro": "Jeitos de entrar na sua conta.",
+  "accountsAddPhone": "Vincular telefone",
+  "accountsAddEmail": "Vincular e-mail",
+  "accountsRemove": "Desvincular",
+  "accountsRemoveTitle": "Desvincular {method}?",
+  "@accountsRemoveTitle": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "accountsRemoveBody": "Você não poderá mais entrar por este jeito. Vamos avisar os outros contatos da conta.",
+  "accountsLastMethod": "Este é seu único jeito de entrar: vincule outro antes de remover.",
+  "accountsInUse": "Este contato já é usado por outra conta.",
+  "accountsLinked": "Vinculado!",
+  "accountsTypePhone": "Telefone",
+  "accountsTypeEmail": "E-mail",
+  "accountsTypeGoogle": "Google",
+  "reauthTitle": "Confirme que é você",
+  "reauthIntro": "Por segurança, confirme sua identidade para mexer nos jeitos de entrar.",
+  "reauthOtherMethod": "Você entrou por um aparelho novo: confirme por outro jeito de entrar, diferente do que usou agora.",
+  "reauthUsePassword": "Confirmar com minha senha",
+  "reauthCodeTo": "Receber código em {method}",
+  "@reauthCodeTo": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "reauthNoOption": "Não há outro jeito de confirmar neste aparelho. Entre pelo aparelho de sempre ou fale com o suporte."
 }

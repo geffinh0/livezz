@@ -17,6 +17,7 @@ abstract final class Routes {
   static const onboardingInterests = '/onboarding/interests';
   static const minorBlocked = '/blocked';
   static const settings = '/settings';
+  static const linkedAccounts = '/settings/accounts';
   static const discover = '/discover';
   static const following = '/following';
   static const live = '/live';
