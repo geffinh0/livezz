@@ -13,6 +13,7 @@ import '../../../core/ui/app_toast.dart';
 import '../../../core/ui/test_id.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../entry/presentation/account_required_sheet.dart';
+import '../../rewards/presentation/rewards_sheet.dart';
 
 /// Abas da navegação principal (NAV01). Ordem = ordem dos ramos do roteador.
 enum HomeTab {
@@ -69,6 +70,24 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Timer? _exitWindow; // aberto após o 1º voltar em Descobrir
   static const _exitWindowDuration = Duration(seconds: 2);
 
+  /// ENT13/ENT14: a tela do bônus aparece no máximo uma vez por abertura.
+  bool _rewardsShown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowRewards());
+  }
+
+  void _maybeShowRewards() {
+    final offers = ref.read(sessionProvider)?.offers;
+    if (_rewardsShown || !mounted || offers == null || !offers.hasRewards) {
+      return;
+    }
+    _rewardsShown = true;
+    unawaited(showRewardsSheet(context, offers));
+  }
+
   @override
   void dispose() {
     _exitWindow?.cancel();
@@ -105,6 +124,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final unread = ref.watch(unreadMessagesProvider);
+    ref.listen(sessionProvider, (_, next) {
+      if (next?.offers.hasRewards ?? false) _maybeShowRewards();
+    });
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {

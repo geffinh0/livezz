@@ -49,7 +49,6 @@
   "errorConflito": "This changed while you were acting. Try again.",
   "errorLimiteExcedido": "You've reached the limit. Try again later.",
   "errorSaldoInsuficiente": "Insufficient balance.",
-  "errorIdadeNaoVerificada": "Your age hasn't been verified yet.",
   "errorMenorDeIdade": "This app is for adults 18+ only.",
   "errorContaSuspensa": "Your account is suspended.",
   "errorContaBanida": "Your account has been banned.",
@@ -236,5 +235,42 @@
   "minorBlockedCopied": "Protocol copied",
   "birthDateInvalid": "Check the date of birth.",
   "birthDateChange": "Change date",
-  "onboardingSignOut": "Sign out"
+  "onboardingSignOut": "Sign out",
+  "errorReautenticacaoNecessaria": "Confirm it is you to continue.",
+  "rewardsTitle": "A gift for you",
+  "rewardsTotal": "You got {coins} free coins.",
+  "@rewardsTotal": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsWelcome": "Welcome: {coins} coins",
+  "@rewardsWelcome": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsPhone": "Linked phone: {coins} coins",
+  "@rewardsPhone": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsClaim": "Claim",
+  "rewardsLater": "Not now",
+  "rewardsDone": "Done! {coins} coins in your wallet.",
+  "@rewardsDone": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsCapped": "Today's gifts are over. Try again later."
 }

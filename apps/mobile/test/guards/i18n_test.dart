@@ -13,7 +13,10 @@ Map<String, dynamic> _arb(String name) =>
 List<String> _apiErrorCatalog() {
   final md = File('../../docs/API.md').readAsStringSync();
   final start = md.indexOf('## Catálogo de erros');
-  final section = md.substring(start, md.indexOf('## Endpoints'));
+  // Só a lista de códigos (o 1º parágrafo); as notas de detalhes vêm depois.
+  final body = md.substring(start, md.indexOf('## Endpoints'));
+  final firstLine = body.indexOf('\n') + 1;
+  final section = body.substring(firstLine, body.indexOf('\n\n', firstLine));
   return RegExp('`([a-z_]+)`')
       .allMatches(section)
       .map((m) => m.group(1)!)

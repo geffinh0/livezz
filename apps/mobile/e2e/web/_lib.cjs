@@ -107,6 +107,19 @@ function flow(name, body) {
         await clickId(page, 'auth.terms.agree');
         await clickId(page, 'auth.terms.accept');
       },
+      // Cadastro inicial completo (dados, @, pular interesses) até a Home.
+      completeOnboarding: async (name, username) => {
+        await page.locator('[flt-semantics-identifier="onboarding.profile"]').first().waitFor({ state: 'attached', timeout: 20000 });
+        await t.type('onboarding.profile.name', name);
+        await t.pickDate('onboarding.profile.birth', '10/04/1990');
+        await clickId(page, 'onboarding.profile.submit');
+        await page.locator('[flt-semantics-identifier="onboarding.username"]').first().waitFor({ state: 'attached', timeout: 20000 });
+        await t.type('onboarding.username.input', username);
+        await page.getByText('Disponível').first().waitFor({ state: 'attached', timeout: 10000 });
+        await clickId(page, 'onboarding.username.submit');
+        await page.locator('[flt-semantics-identifier="onboarding.interests"]').first().waitFor({ state: 'attached', timeout: 20000 });
+        await clickId(page, 'onboarding.interests.skip');
+      },
       // Escolhe uma data no seletor do sistema (modo de digitar), formato do idioma (pt: dd/mm/aaaa).
       pickDate: async (id, typed) => {
         await clickId(page, id);

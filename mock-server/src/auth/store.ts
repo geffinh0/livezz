@@ -63,6 +63,8 @@ export interface LoginMethod {
   identifier: string; // E.164 / e-mail normalizado / sub
   passwordHash: string | null;
   verifiedAt: string | null;
+  /** Como entrou na conta: no cadastro/login (ausente) ou vinculado depois (ENT15). */
+  addedVia?: 'vinculo';
 }
 
 export interface PendingSignup {

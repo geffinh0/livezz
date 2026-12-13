@@ -48,6 +48,34 @@ class PendingTerm {
   final Uri url;
 }
 
+/// O que o servidor oferece agora (plano 1d). Informativo: o resgate decide
+/// de novo. Valores sempre do servidor (o app nunca calcula).
+class AccountOffers {
+  const AccountOffers({
+    this.welcomeCoins,
+    this.phoneLinkCoins,
+    this.phoneOffer = false,
+  });
+
+  factory AccountOffers.fromJson(Map<String, dynamic>? j) {
+    int? coins(Object? o) =>
+        o is Map && o['coins'] is int ? o['coins'] as int : null;
+    return AccountOffers(
+      welcomeCoins: coins(j?['welcomeBonus']),
+      phoneLinkCoins: coins(j?['phoneLinkReward']),
+      phoneOffer: j?['phoneOffer'] == true,
+    );
+  }
+
+  final int? welcomeCoins;
+  final int? phoneLinkCoins;
+
+  /// ENT14: oferecer vincular telefone (quem entrou por e-mail/Google).
+  final bool phoneOffer;
+
+  bool get hasRewards => welcomeCoins != null || phoneLinkCoins != null;
+}
+
 class Me {
   const Me({
     required this.id,
@@ -57,9 +85,11 @@ class Me {
     this.displayName,
     this.username,
     this.language,
+    this.offers = const AccountOffers(),
   });
 
   factory Me.fromJson(Map<String, dynamic> j) => Me(
+    offers: AccountOffers.fromJson(j['offers'] as Map<String, dynamic>?),
     id: j['id'] as String,
     needsProfile: j['needsProfile'] as bool,
     // Passo desconhecido (servidor mais novo) é ignorado.
@@ -89,6 +119,7 @@ class Me {
 
   /// `pt-BR` ou `en` (CFG14).
   final String? language;
+  final AccountOffers offers;
 }
 
 /// Anti-bot (SEG06): headers do desafio quando o servidor pediu (428).

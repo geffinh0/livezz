@@ -24,8 +24,6 @@ String errorMessageFor(AppLocalizations l, String code) {
       return l.errorLimiteExcedido;
     case 'saldo_insuficiente':
       return l.errorSaldoInsuficiente;
-    case 'idade_nao_verificada':
-      return l.errorIdadeNaoVerificada;
     case 'menor_de_idade':
       return l.errorMenorDeIdade;
     case 'conta_suspensa':
@@ -80,6 +78,8 @@ String errorMessageFor(AppLocalizations l, String code) {
       return l.errorDispositivoInvalido;
     case 'cadastro_pendente':
       return l.errorCadastroPendente;
+    case 'reautenticacao_necessaria':
+      return l.errorReautenticacaoNecessaria;
     default:
       return l.errorUnknown;
   }
@@ -95,6 +95,7 @@ const knownErrorCodes = <String>[
   'termos_pendentes',
   'dispositivo_invalido',
   'cadastro_pendente',
+  'reautenticacao_necessaria',
   'nao_autenticado',
   'token_expirado',
   'sessao_substituida',
@@ -105,7 +106,6 @@ const knownErrorCodes = <String>[
   'conflito',
   'limite_excedido',
   'saldo_insuficiente',
-  'idade_nao_verificada',
   'menor_de_idade',
   'conta_suspensa',
   'conta_banida',

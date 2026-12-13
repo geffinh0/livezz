@@ -93,10 +93,6 @@
   "@errorSaldoInsuficiente": {
     "description": "Erro da API: saldo_insuficiente"
   },
-  "errorIdadeNaoVerificada": "Sua idade ainda não foi verificada.",
-  "@errorIdadeNaoVerificada": {
-    "description": "Erro da API: idade_nao_verificada"
-  },
   "errorMenorDeIdade": "Este app é só para maiores de 18 anos.",
   "@errorMenorDeIdade": {
     "description": "Erro da API: menor_de_idade"
@@ -395,5 +391,42 @@
   "minorBlockedCopied": "Protocolo copiado",
   "birthDateInvalid": "Confira a data de nascimento.",
   "birthDateChange": "Alterar data",
-  "onboardingSignOut": "Sair da conta"
+  "onboardingSignOut": "Sair da conta",
+  "errorReautenticacaoNecessaria": "Confirme que é você para continuar.",
+  "rewardsTitle": "Um presente para você",
+  "rewardsTotal": "Você ganhou {coins} moedas grátis.",
+  "@rewardsTotal": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsWelcome": "Boas-vindas: {coins} moedas",
+  "@rewardsWelcome": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsPhone": "Telefone vinculado: {coins} moedas",
+  "@rewardsPhone": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsClaim": "Resgatar",
+  "rewardsLater": "Agora não",
+  "rewardsDone": "Pronto! {coins} moedas na sua carteira.",
+  "@rewardsDone": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rewardsCapped": "Os presentes de hoje acabaram. Tente mais tarde."
 }

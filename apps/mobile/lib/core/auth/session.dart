@@ -16,12 +16,16 @@ class Session {
     this.pendingTerms = const [],
     this.pendingSteps = const [],
     this.language,
+    this.offers = const AccountOffers(),
   });
   final String userId;
   final List<PendingTerm> pendingTerms;
 
   /// Passos do cadastro inicial que faltam (plano 1c).
   final List<OnboardingStep> pendingSteps;
+
+  /// Bônus e ofertas que o servidor decidiu (plano 1d).
+  final AccountOffers offers;
 
   /// Idioma da conta (`pt-BR`/`en`, CFG14).
   final String? language;
@@ -159,6 +163,7 @@ class SessionController extends Notifier<Session?> {
         ? OnboardingStep.values
         : me.pendingSteps,
     language: me.language,
+    offers: me.offers,
   );
 
   /// O servidor respondeu `403 termos_pendentes` ou `cadastro_pendente` com o

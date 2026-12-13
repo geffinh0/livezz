@@ -69,7 +69,7 @@ Usada por: ENT*, PER*, quase tudo · `/v1/me`, `/v1/users/*`
 **Derivado (não é coluna):** `passos_pendentes` (JSON `pendingSteps`): `profile` (sem nome ou data), `username`, `interests` (null); `precisa_perfil` (JSON `needsProfile`) = lista não vazia. Ids no mock: `u_<uuid>` nas contas criadas por login e `u-ana` etc. nas semeadas.
 
 ### MetodoLogin — em uso no mock
-Usada por: ENT03–ENT07, ENT15 · no mock: usuario_id, tipo, identificador, senha_hash (scrypt), verificado_em; sem `id`/`criado_em` ainda. `google` no mock: identificador = hash do e-mail (no real é o `sub`). Método de e-mail só existe depois de confirmado; antes disso, ver CadastroPendente. Plano 1d (proposta): `id` e `criado_em` no mock (DELETE por id).
+Usada por: ENT03–ENT07, ENT15 · no mock: usuario_id, tipo, identificador, senha_hash (scrypt), verificado_em; sem `id`/`criado_em` ainda. `google` no mock: identificador = hash do e-mail (no real é o `sub`). Método de e-mail só existe depois de confirmado; antes disso, ver CadastroPendente. Plano 1d: `adicionado_via` (`vinculo` quando entrou pelo ENT15; ausente = cadastro/login; em uso no mock como `addedVia`, define a recompensa do ENT14); (proposta) `id` e `criado_em` (DELETE por id).
 | Campo | Tipo | Regras |
 | --- | --- | --- |
 | id, usuario_id | id | |

@@ -40,6 +40,12 @@ export class RewardsService {
     );
   }
 
+  private linkedPhone(userId: string) {
+    return this.state.auth.methods.some(
+      (m) => m.userId === userId && m.type === 'telefone' && m.verifiedAt && m.addedVia === 'vinculo',
+    );
+  }
+
   private identifiers(kind: ClaimKind, user: AuthUser, deviceId: string): Array<[IdentifierKind, string]> {
     const ids: Array<[IdentifierKind, string]> = [
       ['conta', hmac(`conta:${user.id}`)],
@@ -67,8 +73,13 @@ export class RewardsService {
         throw new ApiError(403, 'sem_permissao', { reason: 'nao_elegivel' });
       }
     }
-    // Q-62: boas-vindas só com telefone; a recompensa do telefone, por definição.
+    // Q-62: boas-vindas só com telefone.
     if (!this.phoneOf(user.id)) throw new ApiError(403, 'sem_permissao', { reason: 'telefone_necessario' });
+    // ENT14: a recompensa é por VINCULAR um telefone a uma conta de e-mail/Google
+    // (não para quem criou a conta pelo telefone).
+    if (kind === 'phone_link' && !this.linkedPhone(user.id)) {
+      throw new ApiError(403, 'sem_permissao', { reason: 'nao_elegivel' });
+    }
     if (new Ledger(this.state.ledger).hasBusinessKey(this.businessKey(kind, user))) {
       throw new ApiError(409, 'conflito', { reason: 'ja_recebido' });
     }

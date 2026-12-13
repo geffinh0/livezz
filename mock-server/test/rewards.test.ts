@@ -86,8 +86,12 @@ describe('bônus de boas-vindas (ENT13)', () => {
     const mock = await buildApp();
     await bonusOn(mock);
     const t = await completeAccount(mock, '+5511966660002');
-    expect((await req(mock, 'GET', '/v1/me', t.accessToken)).json().offers.welcomeBonus).toEqual({
-      coins: 100,
+    const offers = (await req(mock, 'GET', '/v1/me', t.accessToken)).json().offers;
+    expect(offers.welcomeBonus).toEqual({ coins: 100 });
+    // Conta criada pelo telefone não ganha a recompensa de VINCULAR telefone (ENT14).
+    expect(offers.phoneLinkReward).toBeNull();
+    expect((await claim(mock, t.accessToken, 'chave-tel-01', 'phone_link')).json().error.details).toEqual({
+      reason: 'nao_elegivel',
     });
     const first = await claim(mock, t.accessToken, 'chave-0002');
     expect(first.statusCode).toBe(200);
