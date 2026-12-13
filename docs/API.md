@@ -61,12 +61,12 @@ Detalhes por código: `menor_de_idade` → `{ protocol }`; `verificacao_idade_ne
 | GET | /me/login-methods · POST · DELETE /me/login-methods/{id} | Métodos vinculados | ENT15 | no mock (plano 1d) |
 | POST | /me/reauth | Reautenticação recente para ações sensíveis | ENT15 | no mock (plano 1d) |
 | POST | /me/codes | Códigos autenticados (vincular, reautenticar) | ENT15 | no mock (plano 1d) |
-| POST | /webhooks/age/{provider} | Resultado da verificação de idade (provedor) | ENT09 | proposto (plano 1d) |
+| POST | /webhooks/age/{provider} | Resultado da verificação de idade (provedor) | ENT09 | no mock |
 | POST | /me/phone-offer/dismiss | "Agora não" na oferta de vincular telefone | ENT14 | no mock (plano 1d) |
 | GET | /me/sessions · DELETE /me/sessions/{id} | Sessões ativas | ENT19, CFG02 | proposto |
 | POST | /me/terms/accept | Aceitar versão de termo/política/regras | ENT16, TRA01 | no mock |
-| POST | /me/age-verification | Iniciar verificação de idade | ENT09 | proposto (plano 1d) |
-| GET | /me/age-verification | Situação da verificação | ENT09 | proposto (plano 1d) |
+| POST | /me/age-verification | Iniciar verificação de idade | ENT09 | no mock |
+| GET | /me/age-verification | Situação da verificação | ENT09 | no mock |
 | POST | /me/interests | Salvar interesses | ENT12 | no mock |
 | GET | /interests | Categorias de interesse (no idioma) | ENT12 | no mock |
 | POST | /me/tutorials/{key}/seen | Marcar tutorial visto | NAV04 | proposto |
@@ -378,10 +378,10 @@ Todas as rotas de login recebem `deviceId` + `deviceSecret` (segredo errado → 
 - **DELETE /me/login-methods/{id}** → `204`. Exige reautenticação recente; em sessão `aparelho_novo` ou `pos_redefinicao`, a prova precisa ser por um método **diferente** do usado para entrar **e vinculado antes da criação da sessão**, e a idade da sessão não conta como reautenticação recente (Q-73). Último método → `409 conflito` (`ultimo_metodo`, atômico). Método de outro usuário → `404`. Avisa os métodos que ficam e o removido ("não foi você?"). Não estorna recompensa (Q-72).
 - **POST /me/age-verification** `{ method: "estimativa_facial"|"documento" }` → `201 { id, status: "pendente", redirectUrl, expiresAt }` (30 min, Q-71; host do provedor permitido; sessão pendente é reaproveitada). Erros: `403 funcionalidade_desligada`, `409 conflito` (`ja_verificada`, `em_revisao`), `429 limite_excedido` (3 por dia por usuário, também por aparelho e IP; dia no fuso do tenant), `403 cadastro_pendente`.
 - **GET /me/age-verification** → `{ status: "nao_iniciada"|"pendente"|"aprovado"|"reprovado"|"expirado", reason?: "precisa_documento"|"divergencia_data"|"reprovado_provedor", inReview?: bool, method?, updatedAt? }`.
-- **POST /webhooks/age/{provider}** (do provedor, sem sessão) → `204`. Assinatura conferida pelo conector; o servidor busca o resultado com `getResult` (não confia no corpo). Sessão de uso único; resultado após `expirado` é ignorado. Decisão, nesta ordem: menor → conta congelada (ENT10); estimativa facial < idade mínima (21, Q-78) → `reprovado` (`precisa_documento`); data do documento ≠ declarada → `reprovado` (`divergencia_data`) em revisão, novas tentativas bloqueadas (Q-70, Q-75); sujeito já visto (`sujeito_hmac`) em qualquer outra conta, inclusive suspensa, banida, congelada ou excluída → revisão; senão `aprovado`. Emite `age.verification.updated`.
+- **POST /webhooks/age/{provider}** (do provedor, sem sessão) → `204`. Assinatura conferida pelo conector; o servidor busca o resultado com `getResult` (não confia no corpo). Sessão de uso único; resultado após `expirado` é ignorado. Assinatura inválida → `401 nao_autenticado`; sessão desconhecida → `404`. Decisão, nesta ordem: menor → conta congelada (ENT10); provedor reprovou → `reprovado` (`reprovado_provedor`; pode tentar de novo dentro do limite); estimativa facial < idade mínima (21, Q-78) → `reprovado` (`precisa_documento`); data do documento ≠ declarada → `reprovado` (`divergencia_data`) em revisão, novas tentativas bloqueadas (Q-70, Q-75); sujeito já visto (`sujeito_hmac`) em qualquer outra conta, inclusive suspensa, banida, congelada ou excluída → `pendente` com `inReview: true` (novas tentativas bloqueadas); senão `aprovado`. Emite `age.verification.updated`.
 - **Vocabulário:** conector `pendente|aprovado|reprovado` + `adult`, `estimatedAge`, `documentBirthDate` (só em memória), `subjectId` → `status` acima → `Usuario.situacao_idade` (`pendente`, `verificada`, `reprovada`, `menor_bloqueado`).
 - **requireAgeVerified** (TRA01, portal): flag `ageVerification` ligada e sem `aprovado` → `403 verificacao_idade_necessaria` (`details.status`); flag desligada → não exige.
-- Mock-only: cenário `bonus-ligado` (boas-vindas 100, telefone 50; só teste); `GET /__mock/age/{id}` (página do provedor fake, que chama o webhook assinado com `aprovado|reprovado|menor|divergente|estimativa_baixa`).
+- Mock-only: cenário `bonus-ligado` (boas-vindas 100, telefone 50; só teste); `GET /__mock/age/{id}` (página HTML do provedor fake; `id` = último trecho do `redirectUrl`) e `POST /__mock/age/{id}/complete` (`{ result }` ou `?result=`, com `aprovado|reprovado|menor|divergente|estimativa_baixa`) → registra o desfecho no fake e chama o webhook assinado; responde o status do webhook (`204`), `400 validacao` para desfecho inválido e `404` para sessão desconhecida. No mock, a data do documento no desfecho `aprovado` é a declarada; em `divergente`, outra.
 
 ### Mock-only (Fase 1b)
 - `GET /__mock/outbox?destination=...` → `{ code }` do último código enviado (para E2E). Nunca usado pelo app.

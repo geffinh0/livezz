@@ -38,7 +38,7 @@ Respostas: `ack` `{ refId, ok, error? }` (`refId` = `id` do envelope enviado pel
 | session.replaced | `{ at }` (a conta entrou em outro aparelho) | ENT19 | no mock |
 | config.updated | `{ partial config }` | TRV04 | no mock |
 | account.sanctioned | `{ type, until, reason }` | SEG03 | proposto |
-| age.verification.updated | `{ status, reason? }` (para o próprio usuário) | ENT09 | proposto (plano 1d) |
+| age.verification.updated | `{ status, reason? }` (para o próprio usuário) | ENT09 | no mock |
 | notification.new | `{ notification }` | DES08 | proposto |
 | unread.updated | `{ messages, notifications }` | NAV01 | proposto |
 | ui.offer | `{ offerId, placement, payload }` | ECO04, NAV03 | proposto |

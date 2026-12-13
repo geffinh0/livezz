@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
+import type { FakeAgeVerification } from '../src/connectors/fakes.js';
 import { connectorTypes } from '../src/connectors/types.js';
 
 describe('conectores (TRV13)', () => {
@@ -27,13 +28,22 @@ describe('conectores (TRV13)', () => {
     ]);
   });
 
-  it('verificação de idade fake aprova; sessão desconhecida fica pendente', async () => {
+  it('verificação de idade fake: pendente até o desfecho; webhook só com assinatura certa', async () => {
     const { connectors } = await buildApp();
-    const av = connectors.ageVerification();
-    const s = await av?.startSession({ userId: 'u-ana', method: 'estimativa_facial' });
-    expect(s?.redirectUrl).toContain(s?.sessionId);
-    await expect(av?.getResult(s?.sessionId ?? '')).resolves.toEqual({ status: 'aprovada', adult: true });
-    await expect(av?.getResult('x')).resolves.toEqual({ status: 'pendente', adult: null });
+    const av = connectors.ageVerification() as FakeAgeVerification;
+    const s = await av.startSession({ userId: 'u-ana', method: 'estimativa_facial' });
+    expect(s.redirectUrl).toContain(s.sessionId);
+    expect((await av.getResult(s.sessionId)).status).toBe('pendente');
+    const hook = av.complete(s.sessionId, 'aprovado', null);
+    expect(hook).not.toBeNull();
+    expect(av.verifyCallback(hook?.headers ?? {}, hook?.body)).toBe(s.sessionId);
+    expect(av.verifyCallback({ 'x-age-signature': 'forjada' }, hook?.body)).toBeNull();
+    expect(await av.getResult(s.sessionId)).toMatchObject({
+      status: 'aprovado',
+      adult: true,
+      estimatedAge: 30,
+    });
+    expect((await av.getResult('x')).status).toBe('pendente');
   });
 
   it('tipo desligado pelo comprador devolve null', async () => {

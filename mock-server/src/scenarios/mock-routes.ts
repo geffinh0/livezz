@@ -15,6 +15,8 @@ export interface MockContext {
   tenantId: string;
   /** ENT10: a equipe libera a conta depois da revisão (tela do painel vem depois). */
   unfreezeMinor(userId: string): void;
+  /** ENT09: a página fake do provedor escolhe o desfecho e dispara o webhook assinado. */
+  completeAge(providerSessionId: string, outcome: string): Promise<number>;
 }
 
 const ScenarioBody = Type.Union([Type.Object({ active: Type.Optional(Type.Boolean()) }), Type.Null()]);
@@ -126,6 +128,33 @@ export function registerMockRoutes(app: FastifyInstance, ctx: MockContext) {
     if (!code) throw new ApiError(404, 'nao_encontrado');
     return { code };
   });
+
+  // ENT09: página do provedor de idade fake (SÓ MOCK). Os botões chamam /complete,
+  // que dispara o webhook assinado — o mesmo caminho do provedor real.
+  const outcomes = ['aprovado', 'reprovado', 'menor', 'divergente', 'estimativa_baixa'];
+  app.get<{ Params: { id: string } }>('/__mock/age/:id', async (req, reply) => {
+    const id = encodeURIComponent(req.params.id);
+    const buttons = outcomes
+      .map(
+        (o) =>
+          `<form method="post" action="/__mock/age/${id}/complete?result=${o}"><button>${o}</button></form>`,
+      )
+      .join('');
+    return reply
+      .type('text/html')
+      .send(
+        `<!doctype html><meta charset="utf-8"><title>Provedor de idade (teste)</title><h1>Provedor de idade (teste)</h1>${buttons}`,
+      );
+  });
+  app.post<{ Params: { id: string }; Querystring: { result?: string }; Body: { result?: string } | null }>(
+    '/__mock/age/:id/complete',
+    async (req, reply) => {
+      const result = req.query.result ?? req.body?.result ?? '';
+      if (!outcomes.includes(result)) throw new ApiError(400, 'validacao', { field: 'result' });
+      const status = await ctx.completeAge(req.params.id, result);
+      return reply.status(status === 204 ? 204 : status).send();
+    },
+  );
 
   // ENT10: simula a equipe liberando a conta congelada (SÓ MOCK; o painel faz isso depois).
   app.post<{ Body: { userId?: string } }>('/__mock/minor/unfreeze', async (req, reply) => {

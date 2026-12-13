@@ -1,3 +1,4 @@
+import { createAgeStore, defaultAgeConfig, type AgeConfig, type AgeStore } from './age/service.js';
 import { createLedgerStore, type LedgerStore } from './ledger/ledger.js';
 import {
   createRewardsStore,
@@ -101,6 +102,9 @@ export interface State {
   economy: EconomyConfig;
   /** ConcessaoBonus (RN-31): nunca apagadas. */
   rewards: RewardsStore;
+  /** VerificacaoIdade (ENT09) e ConfigVerificacaoIdade. */
+  age: AgeStore;
+  ageConfig: AgeConfig;
 }
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -161,6 +165,8 @@ export function createState(tenantId = 'liveapp'): State {
     ledger: createLedgerStore(),
     economy: defaultEconomyConfig(),
     rewards: createRewardsStore(),
+    age: createAgeStore(),
+    ageConfig: defaultAgeConfig(),
   };
 }
 

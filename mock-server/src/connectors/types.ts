@@ -37,16 +37,30 @@ export interface SmsWhatsappConnector extends BaseConnector {
   }): Promise<{ delivered: boolean; providerMessageId?: string }>;
 }
 
-/** verificacao_idade (ENT09, RN-01). Resultado chega por webhook no backend real; no fake, na hora. */
+/** Resultado bruto do provedor (vocabulário único, docs/API.md "Plano 1d"). */
+export interface AgeProviderResult {
+  status: 'pendente' | 'aprovado' | 'reprovado';
+  adult: boolean | null;
+  estimatedAge: number | null;
+  /** Só em memória, para comparar com a data declarada; nunca gravada. */
+  documentBirthDate: string | null;
+  /** Identificador estável da pessoa no provedor (vira HMAC para o RN-31). */
+  subjectId: string | null;
+}
+
+/**
+ * verificacao_idade (ENT09, RN-01). O provedor avisa pelo webhook; o servidor
+ * confere a assinatura e busca o resultado com `getResult` (não confia no corpo).
+ */
 export interface AgeVerificationConnector extends BaseConnector {
   readonly type: 'verificacao_idade';
   startSession(input: {
     userId: string;
     method: 'estimativa_facial' | 'documento';
   }): Promise<{ sessionId: string; redirectUrl: string }>;
-  getResult(
-    sessionId: string,
-  ): Promise<{ status: 'pendente' | 'aprovada' | 'reprovada'; adult: boolean | null }>;
+  /** Confere a assinatura do webhook e devolve a sessão do provedor; null = inválido. */
+  verifyCallback(headers: Record<string, string | string[] | undefined>, body: unknown): string | null;
+  getResult(sessionId: string): Promise<AgeProviderResult>;
 }
 
 /** email (ENT05, ENT07): e-mail transacional (códigos, avisos). */

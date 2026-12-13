@@ -16,6 +16,9 @@ import { registerRewardsRoutes } from './routes/rewards.js';
 import { RewardsService } from './rewards/service.js';
 import { registerMethodsRoutes } from './routes/methods.js';
 import { AccountMethodsService } from './methods/service.js';
+import { registerAgeRoutes } from './routes/age.js';
+import { AgeVerificationService } from './age/service.js';
+import type { FakeAgeOutcome, FakeAgeVerification } from './connectors/fakes.js';
 import { ProfileService } from './profile/service.js';
 import { registerConfigRoutes } from './routes/config.js';
 import { registerDeviceRoutes } from './routes/devices.js';
@@ -99,11 +102,27 @@ export async function buildApp(opts: BuildOptions = {}): Promise<MockServer> {
   registerProfileRoutes(app, holder.auth, new ProfileService(getState, holder.auth), rewards);
   registerRewardsRoutes(app, holder.auth, rewards, getState);
   registerMethodsRoutes(app, holder.auth, new AccountMethodsService(getState, holder.auth, connectors));
+  const age = new AgeVerificationService(getState, holder.auth, connectors, holder.hub);
+  registerAgeRoutes(app, holder.auth, age);
   registerWalletRoutes(app, holder.auth, getState);
   attachRealtime(app, holder.hub, getState, holder.auth);
   registerMockRoutes(app, {
     getState,
     unfreezeMinor: (userId) => holder.auth.unfreezeMinor(userId),
+    completeAge: async (providerSessionId, outcome) => {
+      const fake = connectors.ageVerification() as FakeAgeVerification | null;
+      const info = age.providerSession(providerSessionId);
+      if (!fake?.complete || !info) throw new ApiError(404, 'nao_encontrado');
+      const hook = fake.complete(providerSessionId, outcome as FakeAgeOutcome, info.user?.birthDate ?? null);
+      if (!hook) throw new ApiError(404, 'nao_encontrado');
+      const r = await app.inject({
+        method: 'POST',
+        url: '/v1/webhooks/age/fake',
+        headers: hook.headers,
+        payload: hook.body,
+      });
+      return r.statusCode;
+    },
     resetState: () => {
       // A versão da config só cresce: clientes ignoram versões antigas.
       const nextVersion = holder.state.config.configVersion + 1;
