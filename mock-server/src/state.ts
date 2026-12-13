@@ -198,10 +198,13 @@ function seedAuth(store: AuthStore): AuthStore {
       onboardingCompletedAt: at, // contas de teste: completas desde sempre (antes de qualquer bônus)
       phoneOfferSeenAt: null,
       verifiedSubjectHmac: null,
+      passwordResetAt: null,
       createdAt: at,
     });
     if (a.email) {
       store.methods.push({
+        id: `lm_${a.userId}_${store.methods.length}`,
+        createdAt: at,
         userId: a.userId,
         type: 'email',
         identifier: a.email,
@@ -211,6 +214,8 @@ function seedAuth(store: AuthStore): AuthStore {
     }
     if (a.phone) {
       store.methods.push({
+        id: `lm_${a.userId}_${store.methods.length}`,
+        createdAt: at,
         userId: a.userId,
         type: 'telefone',
         identifier: a.phone,

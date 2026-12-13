@@ -35,8 +35,8 @@ export interface AuthContext {
   session: AuthSession;
 }
 
-const PHONE = /^\+[1-9]\d{7,14}$/;
-const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+export const PHONE = /^\+[1-9]\d{7,14}$/;
+export const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const DAY = 86_400_000;
 
 export const normalizeEmail = (e: string) => e.trim().toLowerCase();
@@ -98,7 +98,7 @@ export class AuthService {
     return hmac(`${type}:${identifier}`); // HMAC com a chave do servidor (telefone é enumerável)
   }
 
-  private assertNotBlockedIdentifier(type: 'telefone' | 'email' | 'google', identifier: string) {
+  assertNotBlockedIdentifier(type: 'telefone' | 'email' | 'google', identifier: string) {
     const blocked = this.store.blockedIdentifiers.get(this.identifierKey(type, identifier));
     if (blocked) throw minorError(blocked.userId);
   }
@@ -204,7 +204,7 @@ export class AuthService {
     input: {
       channel: 'sms' | 'whatsapp' | 'email';
       destination: string;
-      purpose: VerificationCode['purpose'];
+      purpose: 'login' | 'signup' | 'reset';
     },
     ip: string,
   ) {
@@ -340,6 +340,7 @@ export class AuthService {
     }
     this.clearFailures(`dest:${destination}|dev:${device.id}`);
     let userId: string;
+    let methodId: string;
     if (isEmail) {
       const pending = { passwordHash: code.passwordHash ?? '' };
       // novo cadastro confirmado substitui o não confirmado
@@ -348,7 +349,10 @@ export class AuthService {
       );
       this.assertNotBlockedIdentifier('email', destination);
       const user = this.createUser();
+      const meta = this.newMethodMeta();
+      methodId = meta.id;
       this.store.methods.push({
+        ...meta,
         userId: user.id,
         type: 'email',
         identifier: destination,
@@ -362,10 +366,14 @@ export class AuthService {
       const method = this.findMethod('telefone', destination);
       if (method) {
         userId = method.userId;
+        methodId = method.id;
       } else {
         this.assertNotBlockedIdentifier('telefone', destination);
         const user = this.createUser();
+        const meta = this.newMethodMeta();
+        methodId = meta.id;
         this.store.methods.push({
+          ...meta,
           userId: user.id,
           type: 'telefone',
           identifier: destination,
@@ -375,7 +383,7 @@ export class AuthService {
         userId = user.id;
       }
     }
-    return this.issueSession(userId, device.id);
+    return this.issueSession(userId, device.id, methodId);
   }
 
   // ---------- e-mail e senha ----------
@@ -410,7 +418,7 @@ export class AuthService {
     }
     if (!method.verifiedAt) throw new ApiError(403, 'email_nao_confirmado');
     this.clearFailures(`acct:${email}|dev:${device.id}`);
-    return this.issueSession(method.userId, device.id);
+    return this.issueSession(method.userId, device.id, method.id);
   }
 
   async resetPassword(input: { email: string; code: string; newPassword: string }, ip: string) {
@@ -428,6 +436,8 @@ export class AuthService {
     const method = this.findMethod('email', email);
     if (!method) throw new ApiError(400, 'codigo_invalido');
     method.passwordHash = await hashSecret(input.newPassword);
+    const owner = this.store.users.get(method.userId);
+    if (owner) owner.passwordResetAt = this.clock(); // Q-73: próxima sessão é pós-redefinição
     // RN-04: troca de senha encerra todas as sessões
     for (const s of this.store.sessions.values()) {
       if (s.userId === method.userId && !s.revokedAt) this.revoke(s, 'senha_trocada');
@@ -454,6 +464,7 @@ export class AuthService {
       if (byEmail?.verifiedAt) this.assertActiveAccount(this.store.users.get(byEmail.userId));
       const userId = byEmail?.verifiedAt ? byEmail.userId : this.createUser().id;
       method = {
+        ...this.newMethodMeta(),
         userId,
         type: 'google',
         identifier: sub,
@@ -462,7 +473,7 @@ export class AuthService {
       };
       this.store.methods.push(method);
     }
-    return this.issueSession(method.userId, device.id);
+    return this.issueSession(method.userId, device.id, method.id);
   }
 
   // ---------- sessões (ADR 0012) ----------
@@ -482,10 +493,16 @@ export class AuthService {
       onboardingCompletedAt: null,
       phoneOfferSeenAt: null,
       verifiedSubjectHmac: null,
+      passwordResetAt: null,
       createdAt: new Date(this.clock()).toISOString(),
     };
     this.store.users.set(u.id, u);
     return u;
+  }
+
+  /** Id e data de um MetodoLogin novo (DELETE por id, plano 1d). */
+  newMethodMeta() {
+    return { id: `lm_${randomUUID()}`, createdAt: new Date(this.clock()).toISOString() };
   }
 
   private findMethod(type: 'telefone' | 'email' | 'google', identifier: string) {
@@ -499,16 +516,18 @@ export class AuthService {
     if (user.accountStatus === 'congelada') throw minorError(user.id);
   }
 
-  private issueSession(userId: string, deviceId: string): TokenResponse {
+  private issueSession(userId: string, deviceId: string, entryMethodId: string | null): TokenResponse {
     const user = this.store.users.get(userId);
     this.assertActiveAccount(user);
     const now = this.clock();
     // RN-06: uma sessão ativa por conta. Em outro aparelho, a anterior cai com aviso
     // "outro aparelho"; no mesmo aparelho (novo login), cai sem esse aviso.
     const seenDevices = new Set<string>();
+    let sessionAfterReset = false;
     for (const s of this.store.sessions.values()) {
       if (s.userId !== userId) continue;
       seenDevices.add(s.deviceId);
+      if (user.passwordResetAt !== null && s.createdAt >= user.passwordResetAt) sessionAfterReset = true;
       if (!s.revokedAt) this.revoke(s, s.deviceId === deviceId ? 'mesmo_aparelho' : 'outro_aparelho');
     }
     if (seenDevices.size > 0 && !seenDevices.has(deviceId)) {
@@ -534,6 +553,17 @@ export class AuthService {
       absoluteExpiresAt: now + this.store.config.sessionMaxDays * DAY,
       revokedAt: null,
       revokeReason: null,
+      // Q-73: em sessão de aparelho novo ou logo após redefinir a senha, a
+      // idade da sessão não vale como prova recente para mexer nos métodos.
+      origin:
+        user.passwordResetAt !== null && !sessionAfterReset
+          ? 'pos_redefinicao'
+          : seenDevices.size > 0 && !seenDevices.has(deviceId)
+            ? 'aparelho_novo'
+            : 'login',
+      entryMethodId,
+      reauthAt: null,
+      reauthMethodId: null,
     };
     this.store.sessions.set(session.id, session);
     const device = this.state.devices.get(deviceId);

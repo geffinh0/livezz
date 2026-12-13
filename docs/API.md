@@ -58,9 +58,9 @@ Detalhes por código: `menor_de_idade` → `{ protocol }`; `verificacao_idade_ne
 | PATCH | /me | Editar perfil, preferências e privacidade | ENT08, PER02, CFG03, CFG04 | no mock (cadastro e idioma) |
 | POST | /me/username | Definir/trocar @ | ENT11, PER02 | no mock (primeira definição) |
 | GET | /usernames/{u}/availability | Disponibilidade de @ | ENT11 | no mock |
-| GET | /me/login-methods · POST · DELETE /me/login-methods/{id} | Métodos vinculados | ENT15 | proposto (plano 1d) |
-| POST | /me/reauth | Reautenticação recente para ações sensíveis | ENT15 | proposto (plano 1d) |
-| POST | /me/codes | Códigos autenticados (vincular, reautenticar) | ENT15 | proposto (plano 1d) |
+| GET | /me/login-methods · POST · DELETE /me/login-methods/{id} | Métodos vinculados | ENT15 | no mock (plano 1d) |
+| POST | /me/reauth | Reautenticação recente para ações sensíveis | ENT15 | no mock (plano 1d) |
+| POST | /me/codes | Códigos autenticados (vincular, reautenticar) | ENT15 | no mock (plano 1d) |
 | POST | /webhooks/age/{provider} | Resultado da verificação de idade (provedor) | ENT09 | proposto (plano 1d) |
 | POST | /me/phone-offer/dismiss | "Agora não" na oferta de vincular telefone | ENT14 | no mock (plano 1d) |
 | GET | /me/sessions · DELETE /me/sessions/{id} | Sessões ativas | ENT19, CFG02 | proposto |
@@ -373,7 +373,7 @@ Todas as rotas de login recebem `deviceId` + `deviceSecret` (segredo errado → 
 - **POST /me/phone-offer/dismiss** → `204` (a oferta não volta).
 - **POST /me/codes** (autenticado) `{ purpose: "link", type: "telefone"|"email", destination }` ou `{ purpose: "reauth", methodId }` (o servidor usa o destino gravado do método; nunca aceita destino do cliente) → `200 { expiresInSeconds, resendInSeconds }`. Código guardado por (finalidade, usuário, destino). Limites por destino, por conta e por IP (RN-02). `/auth/code/send` continua anônimo, só para login/cadastro/recuperação.
 - **POST /me/reauth** `{ password }` · `{ methodId, code }` · `{ idToken }` (Google: token válido — assinatura, `aud` do tenant, `exp` — e `sub` de um método `google` desta conta; senão `401 credenciais_invalidas`) → `204`; marca `Sessao.reautenticada_em` (janela em ConfigAuth, padrão 5 min). Senha com o controle de força bruta do login. Erros: `401 credenciais_invalidas`, `400 codigo_invalido|codigo_expirado`, `429 limite_excedido`.
-- **GET /me/login-methods** → `{ items: [{ id, type: "telefone"|"email"|"google", masked, verifiedAt }] }`.
+- **GET /me/login-methods** → `{ items: [{ id, type: "telefone"|"email"|"google", masked, verifiedAt }] }` (telefone `+55 •••••1234`, e-mail `a•••@dominio`, Google `Google`). `403 reautenticacao_necessaria` traz `details.otherMethodRequired` e `details.entryMethodId` quando a sessão é estrita (Q-73).
 - **POST /me/login-methods** `{ type: "telefone", destination, code }` · `{ type: "email", destination, code, password }` · `{ type: "google", idToken }` → `201 { id, type, masked }`. Exige reautenticação recente (`403 reautenticacao_necessaria`; sessão criada há ≤ janela conta como recente, **exceto** em sessão `aparelho_novo` ou `pos_redefinicao`: nessas, a reautenticação precisa ser por um método diferente do usado para entrar e vinculado antes da criação da sessão, Q-73). `em_uso` (`409 conflito`) e identificador de conta congelada (`403 menor_de_idade`) só **depois** do código validado; antes disso, a resposta é idêntica para qualquer destino. Avisa os métodos antigos (`metodo_vinculado`).
 - **DELETE /me/login-methods/{id}** → `204`. Exige reautenticação recente; em sessão `aparelho_novo` ou `pos_redefinicao`, a prova precisa ser por um método **diferente** do usado para entrar **e vinculado antes da criação da sessão**, e a idade da sessão não conta como reautenticação recente (Q-73). Último método → `409 conflito` (`ultimo_metodo`, atômico). Método de outro usuário → `404`. Avisa os métodos que ficam e o removido ("não foi você?"). Não estorna recompensa (Q-72).
 - **POST /me/age-verification** `{ method: "estimativa_facial"|"documento" }` → `201 { id, status: "pendente", redirectUrl, expiresAt }` (30 min, Q-71; host do provedor permitido; sessão pendente é reaproveitada). Erros: `403 funcionalidade_desligada`, `409 conflito` (`ja_verificada`, `em_revisao`), `429 limite_excedido` (3 por dia por usuário, também por aparelho e IP; dia no fuso do tenant), `403 cadastro_pendente`.

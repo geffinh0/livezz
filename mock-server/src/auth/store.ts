@@ -36,6 +36,8 @@ export interface AuthUser {
   phoneOfferSeenAt: string | null;
   /** HMAC do sujeito verificado no provedor (ENT09; RN-31). */
   verifiedSubjectHmac: string | null;
+  /** Última redefinição de senha (a próxima sessão é `pos_redefinicao`, Q-73). */
+  passwordResetAt: number | null;
   createdAt: string;
 }
 
@@ -58,6 +60,8 @@ export interface BlockedIdentifier {
 }
 
 export interface LoginMethod {
+  id: string;
+  createdAt: string;
   userId: string;
   type: 'telefone' | 'email' | 'google';
   identifier: string; // E.164 / e-mail normalizado / sub
@@ -74,7 +78,9 @@ export interface PendingSignup {
 
 export interface VerificationCode {
   destination: string;
-  purpose: 'login' | 'signup' | 'reset';
+  purpose: 'login' | 'signup' | 'reset' | 'link' | 'reauth';
+  /** Códigos autenticados (link, reauth): presos ao usuário que pediu (plano 1d). */
+  userId?: string;
   codeHash: string;
   attempts: number;
   expiresAt: number;
@@ -106,6 +112,11 @@ export interface AuthSession {
   absoluteExpiresAt: number;
   revokedAt: number | null;
   revokeReason: RevokeReason | null;
+  /** Q-73: login comum, aparelho novo para a conta ou logo após redefinir a senha. */
+  origin: 'login' | 'aparelho_novo' | 'pos_redefinicao';
+  entryMethodId: string | null;
+  reauthAt: number | null;
+  reauthMethodId: string | null;
 }
 
 export interface TermsAcceptance {
@@ -120,7 +131,7 @@ export interface TermsAcceptance {
 export interface Notice {
   userId: string | null;
   destination: string | null;
-  kind: 'ja_tem_conta' | 'novo_aparelho' | 'sessao_revogada';
+  kind: 'ja_tem_conta' | 'novo_aparelho' | 'sessao_revogada' | 'metodo_vinculado' | 'metodo_removido';
   at: string;
 }
 

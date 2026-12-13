@@ -14,6 +14,8 @@ import { registerProfileRoutes } from './routes/profile.js';
 import { registerWalletRoutes } from './routes/wallet.js';
 import { registerRewardsRoutes } from './routes/rewards.js';
 import { RewardsService } from './rewards/service.js';
+import { registerMethodsRoutes } from './routes/methods.js';
+import { AccountMethodsService } from './methods/service.js';
 import { ProfileService } from './profile/service.js';
 import { registerConfigRoutes } from './routes/config.js';
 import { registerDeviceRoutes } from './routes/devices.js';
@@ -96,6 +98,7 @@ export async function buildApp(opts: BuildOptions = {}): Promise<MockServer> {
   const rewards = new RewardsService(getState, holder.hub);
   registerProfileRoutes(app, holder.auth, new ProfileService(getState, holder.auth), rewards);
   registerRewardsRoutes(app, holder.auth, rewards, getState);
+  registerMethodsRoutes(app, holder.auth, new AccountMethodsService(getState, holder.auth, connectors));
   registerWalletRoutes(app, holder.auth, getState);
   attachRealtime(app, holder.hub, getState, holder.auth);
   registerMockRoutes(app, {

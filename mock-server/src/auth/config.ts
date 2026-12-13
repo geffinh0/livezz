@@ -18,6 +18,8 @@ export interface AuthConfig {
   devicesPerIpPerHour: number;
   usernameChecksPerUserPerMinute: number; // consulta de @ (anti-enumeração)
   usernameChecksPerIpPerHour: number;
+  reauthWindowMinutes: number; // plano 1d: prova recente para mexer nos métodos
+  accountCodesPerUserPerHour: number; // códigos autenticados (vincular, reautenticar)
 }
 
 export function defaultAuthConfig(): AuthConfig {
@@ -38,6 +40,8 @@ export function defaultAuthConfig(): AuthConfig {
     devicesPerIpPerHour: 60,
     usernameChecksPerUserPerMinute: 30,
     usernameChecksPerIpPerHour: 600,
+    reauthWindowMinutes: 5,
+    accountCodesPerUserPerHour: 10,
   };
 }
 
