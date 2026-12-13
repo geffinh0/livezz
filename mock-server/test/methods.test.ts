@@ -282,5 +282,26 @@ describe('contas vinculadas (ENT15)', () => {
     expect((await linkEmail(mock, s.token, 'pos@teste.local')).json().error.code).toBe(
       'reautenticacao_necessaria',
     );
+    // Entrar de novo NÃO limpa a exigência (revisão de segurança 1d).
+    const again = await emailLogin(mock, 'ana@teste.local', 'Nova2026senha', s.dev);
+    expect(sessionOf(mock, again.userId)?.origin).toBe('pos_redefinicao');
+    mock.state.auth.sessions.forEach((x) => {
+      if (x.userId === again.userId && !x.revokedAt) x.createdAt -= 60 * 60_000;
+    });
+    expect((await linkEmail(mock, again.token, 'pos2@teste.local')).json().error.code).toBe(
+      'reautenticacao_necessaria',
+    );
+  });
+
+  it('Q-73: em aparelho novo, entrar duas vezes continua estrito até provar por outro método', async () => {
+    const mock = await buildApp();
+    await emailLogin(mock, 'ana@teste.local', 'TEST_ONLY_Ana2026'); // aparelho do dono
+    const first = await phoneLogin(mock, '+5511900000001');
+    const second = await phoneLogin(mock, '+5511900000001', first.dev);
+    expect(sessionOf(mock, second.userId)?.origin).toBe('aparelho_novo');
+    // Prova pela senha (outro método, anterior): o aparelho passa a ser confiável.
+    await req(mock, 'POST', '/v1/me/reauth', second.token, { password: 'TEST_ONLY_Ana2026' });
+    const third = await phoneLogin(mock, '+5511900000001', first.dev);
+    expect(sessionOf(mock, third.userId)?.origin).toBe('login');
   });
 });

@@ -59,6 +59,19 @@ export function usernameBase(displayName: string | null): string {
 }
 
 /** Data de hoje (AAAA-MM-DD) no fuso do tenant (RN-01). */
+/** Segundos até a virada do dia no fuso do tenant (para `Retry-After` de limites diários). */
+export function secondsUntilNextDay(timeZone: string, now: Date): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  return Math.max(1, 86_400 - (n('hour') * 3600 + n('minute') * 60 + n('second')));
+}
+
 export function todayIn(timeZone: string, now: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone,

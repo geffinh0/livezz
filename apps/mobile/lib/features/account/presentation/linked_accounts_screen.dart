@@ -110,7 +110,8 @@ class _LinkedAccountsScreenState extends ConsumerState<LinkedAccountsScreen> {
                     trailing: TestId(
                       'accounts.remove.${m.type.name}',
                       child: IconButton(
-                        tooltip: l.accountsRemove,
+                        // Rótulo com o método: cada botão é distinguível no leitor de tela.
+                        tooltip: l.accountsRemoveA11y(m.masked),
                         icon: const Icon(Symbols.link_off),
                         onPressed: () => _remove(m, value),
                       ),

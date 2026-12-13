@@ -56,7 +56,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 child: ListTile(
                   leading: const Icon(Symbols.manage_accounts),
                   title: Text(l.accountsTitle),
-                  trailing: const Icon(Symbols.chevron_right),
+                  trailing: const Icon(Icons.chevron_right), // espelha em RTL
                   onTap: () => context.push(Routes.linkedAccounts),
                 ),
               ),
@@ -72,7 +72,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 child: ListTile(
                   leading: const Icon(Symbols.verified_user),
                   title: Text(l.ageTitle),
-                  trailing: const Icon(Symbols.chevron_right),
+                  trailing: const Icon(Icons.chevron_right), // espelha em RTL
                   onTap: () => context.push(Routes.ageVerification),
                 ),
               ),

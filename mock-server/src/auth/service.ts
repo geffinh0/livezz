@@ -11,6 +11,7 @@ import {
   randomCode,
   randomToken,
   sha256,
+  shortCode,
   signAccess,
   verifyAccess,
   verifySecret,
@@ -46,7 +47,7 @@ export const normalizeEmail = (e: string) => e.trim().toLowerCase();
  * (não expõe o id), mas a equipe acha a conta por ele.
  */
 export function minorProtocol(userId: string | null): string | null {
-  return userId ? `P-${sha256(`protocolo:${userId}`).slice(0, 8).toUpperCase()}` : null;
+  return userId ? `P-${shortCode(`protocolo:${userId}`)}` : null;
 }
 
 export function minorError(userId: string | null) {
@@ -437,7 +438,10 @@ export class AuthService {
     if (!method) throw new ApiError(400, 'codigo_invalido');
     method.passwordHash = await hashSecret(input.newPassword);
     const owner = this.store.users.get(method.userId);
-    if (owner) owner.passwordResetAt = this.clock(); // Q-73: próxima sessão é pós-redefinição
+    if (owner) {
+      owner.passwordResetAt = this.clock(); // Q-73: sessões estritas até provar por outro método
+      owner.trustedDeviceIds = [];
+    }
     // RN-04: troca de senha encerra todas as sessões
     for (const s of this.store.sessions.values()) {
       if (s.userId === method.userId && !s.revokedAt) this.revoke(s, 'senha_trocada');
@@ -494,6 +498,7 @@ export class AuthService {
       phoneOfferSeenAt: null,
       verifiedSubjectHmac: null,
       passwordResetAt: null,
+      trustedDeviceIds: [],
       createdAt: new Date(this.clock()).toISOString(),
     };
     this.store.users.set(u.id, u);
@@ -523,11 +528,9 @@ export class AuthService {
     // RN-06: uma sessão ativa por conta. Em outro aparelho, a anterior cai com aviso
     // "outro aparelho"; no mesmo aparelho (novo login), cai sem esse aviso.
     const seenDevices = new Set<string>();
-    let sessionAfterReset = false;
     for (const s of this.store.sessions.values()) {
       if (s.userId !== userId) continue;
       seenDevices.add(s.deviceId);
-      if (user.passwordResetAt !== null && s.createdAt >= user.passwordResetAt) sessionAfterReset = true;
       if (!s.revokedAt) this.revoke(s, s.deviceId === deviceId ? 'mesmo_aparelho' : 'outro_aparelho');
     }
     if (seenDevices.size > 0 && !seenDevices.has(deviceId)) {
@@ -555,12 +558,7 @@ export class AuthService {
       revokeReason: null,
       // Q-73: em sessão de aparelho novo ou logo após redefinir a senha, a
       // idade da sessão não vale como prova recente para mexer nos métodos.
-      origin:
-        user.passwordResetAt !== null && !sessionAfterReset
-          ? 'pos_redefinicao'
-          : seenDevices.size > 0 && !seenDevices.has(deviceId)
-            ? 'aparelho_novo'
-            : 'login',
+      origin: this.originFor(user, deviceId, seenDevices.size === 0),
       entryMethodId,
       reauthAt: null,
       reauthMethodId: null,
@@ -579,6 +577,18 @@ export class AuthService {
       expiresIn: Math.round(ttl / 1000),
       user: { id: user.id, needsProfile: pendingSteps(user).length > 0 },
     };
+  }
+
+  /**
+   * Q-73: origem da sessão. Primeiro login da conta confia no aparelho. Fora da
+   * lista de confiáveis a sessão é estrita (vale para TODO login, não só o primeiro).
+   */
+  private originFor(user: AuthUser, deviceId: string, firstSession: boolean): AuthSession['origin'] {
+    if (user.passwordResetAt === null && firstSession && !user.trustedDeviceIds.includes(deviceId)) {
+      user.trustedDeviceIds.push(deviceId);
+    }
+    if (user.trustedDeviceIds.includes(deviceId)) return 'login';
+    return user.passwordResetAt !== null ? 'pos_redefinicao' : 'aparelho_novo';
   }
 
   revoke(s: AuthSession, reason: RevokeReason) {

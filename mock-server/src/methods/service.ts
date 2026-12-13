@@ -180,12 +180,26 @@ export class AccountMethodsService {
       // Mock: idToken "mock-google:<email>"; o sub precisa ser um Google desta conta.
       const sub = this.googleSub(req.idToken);
       const m = this.methodsOf(user.id).find((x) => x.type === 'google' && x.identifier === sub);
-      if (!m) throw new ApiError(401, 'credenciais_invalidas');
+      if (!m) {
+        this.auth.fail(lockKey);
+        throw new ApiError(401, 'credenciais_invalidas');
+      }
       methodId = m.id;
     }
     this.auth.clearFailures(lockKey);
     session.reauthAt = this.clock();
     session.reauthMethodId = methodId;
+    // Q-73: prova por OUTRO método, já vinculado antes da sessão → o aparelho passa a ser confiável.
+    const proof = this.store.methods.find((x) => x.id === methodId);
+    if (
+      session.origin !== 'login' &&
+      proof &&
+      proof.id !== session.entryMethodId &&
+      Date.parse(proof.createdAt) < session.createdAt &&
+      !user.trustedDeviceIds.includes(session.deviceId)
+    ) {
+      user.trustedDeviceIds.push(session.deviceId);
+    }
   }
 
   private googleSub(idToken: string) {

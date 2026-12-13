@@ -145,6 +145,38 @@ describe('verificação de idade (ENT09)', () => {
     expect((await start(mock, a.token)).statusCode).toBe(201);
   });
 
+  it('falha fechada: "aprovado" sem sinal de idade vai para revisão', async () => {
+    const mock = await buildApp();
+    const a = await login(mock, '+5511966610019');
+    const s1 = (await start(mock, a.token)).json();
+    const connector = mock.connectors.ageVerification();
+    if (!connector) throw new Error('sem conector');
+    await finish(mock, s1.redirectUrl, 'aprovado');
+    // Reabre como outra conta para o caso sem sinal.
+    const b = await login(mock, '+5511966610020');
+    const s2 = (await start(mock, b.token)).json();
+    const spy = vi.spyOn(connector, 'getResult').mockResolvedValue({
+      status: 'aprovado',
+      adult: null,
+      estimatedAge: null,
+      documentBirthDate: null,
+      subjectId: `pessoa-${b.userId}`,
+    });
+    await finish(mock, s2.redirectUrl, 'aprovado');
+    spy.mockRestore();
+    expect(await view(mock, b.token)).toMatchObject({ status: 'pendente', inReview: true });
+    expect(user(mock, b.userId).ageStatus).not.toBe('verificada');
+  });
+
+  it('dois inícios ao mesmo tempo abrem uma sessão só e gastam uma tentativa', async () => {
+    const mock = await buildApp();
+    const a = await login(mock, '+5511966610021');
+    const [r1, r2] = await Promise.all([start(mock, a.token), start(mock, a.token)]);
+    expect([r1.statusCode, r2.statusCode]).toEqual([201, 201]);
+    expect(r1.json().id).toBe(r2.json().id);
+    expect(mock.state.age.sessions.filter((x) => x.userId === a.userId)).toHaveLength(1);
+  });
+
   it('limite diário por usuário e por aparelho (3) e por IP (×10)', async () => {
     const mock = await buildApp();
     const a = await login(mock, '+5511966610004');
@@ -155,7 +187,10 @@ describe('verificação de idade (ENT09)', () => {
     }
     const blocked = await start(mock, a.token);
     expect(blocked.statusCode).toBe(429);
-    expect(blocked.headers['retry-after']).toBe('86400');
+    // Até a virada do dia no fuso do tenant.
+    const retry = Number(blocked.headers['retry-after']);
+    expect(retry).toBeGreaterThan(0);
+    expect(retry).toBeLessThanOrEqual(86_400);
     // Outra conta no mesmo aparelho também esbarra no limite do aparelho.
     const b = await login(mock, '+5511966610005', a.dev);
     expect((await start(mock, b.token)).statusCode).toBe(429);

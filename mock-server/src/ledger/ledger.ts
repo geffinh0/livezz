@@ -93,7 +93,8 @@ export interface PostInput {
   reason?: string;
   lines: Array<{ accountId: string; amount: number }>;
   /** Teto diário da emissão promocional (Q-74): conferido aqui, no mesmo passo. */
-  promoCap?: { day: string; cap: number | null };
+  /** `retryAfterSeconds`: até a virada do dia no fuso do tenant. */
+  promoCap?: { day: string; cap: number | null; retryAfterSeconds?: number };
 }
 
 export interface Wallet {
@@ -193,7 +194,12 @@ export class Ledger {
     if (input.promoCap && input.promoCap.cap !== null && promoIssued > 0) {
       const used = this.store.promoIssuedByDay.get(input.promoCap.day) ?? 0;
       if (used + promoIssued > input.promoCap.cap) {
-        throw new ApiError(429, 'limite_excedido', { reason: 'teto_bonus' }, { 'Retry-After': '3600' });
+        throw new ApiError(
+          429,
+          'limite_excedido',
+          { reason: 'teto_bonus' },
+          { 'Retry-After': String(input.promoCap.retryAfterSeconds ?? 3600) },
+        );
       }
     }
 

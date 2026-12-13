@@ -76,3 +76,19 @@
 | M-065 | 2026-11-22 | qualidade | média | Limite de 10 interesses (ENT12) fixo no app e no mock: vir de `GET /config limits` (configurável pelo comprador, regra 7) | ENT12 | aberta |
 | M-066 | 2026-11-22 | produto | média | Eventos de analytics do funil de cadastro (dados, @, interesses, bloqueio) quando o TRV06 existir | ENT08–ENT12, TRV06 | aberta |
 | M-067 | 2026-11-22 | qualidade | média | Fase 12: confirmar com o pesquisador o mapeamento dos estados do Play Age Signals (`SHARED`, `NOT_SHARED`, `VERIFICATION_REQUIRED`, faixas `ageLower`/`ageUpper`) para o DTO `storeAgeSignal` antes do plugin nativo | ENT08, Q-64 | aberta |
+| M-068 | 2026-12-13 | produto | média | Vincular Google em Contas vinculadas no app (o mock já aceita `type: google` e reautenticação por Google): entra com o Google real do ENT06 | ENT15, ENT06 | aberta |
+| M-069 | 2026-12-13 | dinheiro | média | Estorno de bônus não devolve a emissão ao teto do dia nem reavalia o alerta de 80%: definir a regra quando houver estorno de bônus pelo painel | ADR 0013, Q-74 | aberta |
+| M-070 | 2026-12-13 | produto | média | AlertaOperacional (80% do teto) é gravado mas ninguém lê: mostrar no painel (ADM) e/ou avisar a equipe por e-mail | Q-74, ADM | aberta |
+| M-071 | 2026-12-13 | segurança | baixa | Reautenticação por senha usa o primeiro e-mail com senha; com dois e-mails vinculados, deixar escolher qual | ENT15 | aberta |
+| M-072 | 2026-12-13 | dados | média | RegistroIdempotencia sem expiração no mock: definir TTL (ex.: 24 h) e limpeza no banco real | ADR 0013 | aberta |
+| M-073 | 2026-12-13 | segurança | média | WebView do provedor de idade: conceder câmera só para a origem do provedor e validar `redirectUrl` contra os domínios do provedor configurados no tenant (não só a origem devolvida pelo servidor) | ENT09 | aberta |
+| M-074 | 2026-12-13 | segurança | média | Falhas do provedor de idade não gastam tentativa: limitar falhas repetidas por IP/aparelho para não virar abuso do provedor | ENT09 | aberta |
+| M-075 | 2026-12-13 | produto | baixa | Sessão de idade pendente é reaproveitada mesmo quando a pessoa escolhe outro método: abrir a do método pedido (contando a tentativa) ou avisar | ENT09 | aberta |
+| M-076 | 2026-12-13 | segurança | alta | Conector de idade real: assinatura sobre o corpo cru (`rawBody`), comparação em tempo constante, carimbo de tempo com janela e id de evento de uso único | ENT09, TRV13 | aberta |
+| M-077 | 2026-12-13 | ux | média | Campo de telefone ao vincular: mostrar o prefixo do país (+55) e permitir escolher o país | ENT15, ENT14 | aberta |
+| M-078 | 2026-12-13 | ux | baixa | Ícones grandes das folhas (presente, convite, idade) com tamanho por token e escalando com a fonte | DESIGN-SYSTEM | aberta |
+| M-079 | 2026-12-13 | ux | baixa | Verificação de idade: botão "Concluir" no estado aprovado; no web de teste, endereço do provedor copiável | ENT09 | aberta |
+| M-080 | 2026-12-13 | ux | baixa | Presente: depois de bater no teto do dia, desabilitar "Resgatar" e explicar quando volta | ENT13 | aberta |
+| M-081 | 2026-12-13 | plataforma | alta | Android: pedir a permissão de câmera em tempo de execução antes de abrir a WebView do provedor (estimativa facial) e testar no Maestro | ENT09 | aberta |
+| M-082 | 2026-12-13 | segurança | alta | Backend real: chave do HMAC do sujeito verificado obrigatória e estável (boot falha sem ela), senão os HMACs gravados deixam de bater (RN-31, Q-76) | Q-76, Fase 11 | aberta |
+| M-083 | 2026-12-13 | ux | baixa | Contas vinculadas: indicador de carregando enquanto desvincula | ENT15 | aberta |

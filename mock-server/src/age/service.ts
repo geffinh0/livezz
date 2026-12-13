@@ -4,7 +4,7 @@ import type { AuthService } from '../auth/service.js';
 import type { AuthUser } from '../auth/store.js';
 import type { ConnectorRegistry } from '../connectors/registry.js';
 import { ApiError } from '../http/errors.js';
-import { ageOn, todayIn } from '../profile/rules.js';
+import { ageOn, secondsUntilNextDay, todayIn } from '../profile/rules.js';
 import type { Hub } from '../realtime/hub.js';
 import type { State } from '../state.js';
 
@@ -35,6 +35,8 @@ export interface AgeSession {
 /** ConfigVerificacaoIdade (Q-67, Q-71, Q-78; editável pelo comprador, ADM19). */
 export interface AgeConfig {
   sessionsPerDay: number;
+  /** Por IP (CGNAT junta muita gente no mesmo IP). */
+  sessionsPerIpPerDay: number;
   sessionValidityMinutes: number;
   minEstimatedAge: number;
 }
@@ -45,6 +47,7 @@ export interface AgeStore {
 
 export const defaultAgeConfig = (): AgeConfig => ({
   sessionsPerDay: 3,
+  sessionsPerIpPerDay: 30,
   sessionValidityMinutes: 30,
   minEstimatedAge: 21,
 });
@@ -109,8 +112,13 @@ export class AgeVerificationService {
     if (mine.some((s) => s.inReview)) throw new ApiError(409, 'conflito', { reason: 'em_revisao' });
     const now = this.clock();
     // Sessão pendente é reaproveitada (não custa outra no provedor).
-    const open = mine.find((s) => s.status === 'pendente' && s.expiresAt >= now && s.providerSessionId);
-    if (open) return this.created(open);
+    const open = mine.find((s) => s.status === 'pendente' && !s.inReview && s.expiresAt >= now);
+    if (open) {
+      // Pedido simultâneo: espera a abertura que já está em andamento (não gasta outra tentativa).
+      const pendingStart = this.inFlight.get(open.id);
+      if (pendingStart) return pendingStart;
+      if (open.providerSessionId) return this.created(open);
+    }
     // Limite diário por usuário, aparelho e IP, contado no início (Q-67); dia no fuso do tenant.
     const day = todayIn(this.state.tenant.timezone, new Date(now));
     const cfg = this.state.ageConfig;
@@ -118,9 +126,16 @@ export class AgeVerificationService {
     if (
       today.filter((s) => s.userId === user.id).length >= cfg.sessionsPerDay ||
       today.filter((s) => s.deviceId === deviceId).length >= cfg.sessionsPerDay ||
-      today.filter((s) => s.ip === ip).length >= cfg.sessionsPerDay * 10
+      today.filter((s) => s.ip === ip).length >= cfg.sessionsPerIpPerDay
     ) {
-      throw new ApiError(429, 'limite_excedido', {}, { 'Retry-After': '86400' });
+      throw new ApiError(
+        429,
+        'limite_excedido',
+        {},
+        {
+          'Retry-After': String(secondsUntilNextDay(this.state.tenant.timezone, new Date(now))),
+        },
+      );
     }
     // Reserva a vaga ANTES de chamar o provedor (sem corrida no limite).
     const session: AgeSession = {
@@ -142,16 +157,31 @@ export class AgeVerificationService {
       updatedAt: now,
     };
     this.state.age.sessions.push(session);
-    const connector = this.connectors.ageVerification();
-    if (!connector) throw new ApiError(403, 'funcionalidade_desligada');
-    let p: { sessionId: string; redirectUrl: string };
+    const opening = this.openAtProvider(session, user, method);
+    this.inFlight.set(session.id, opening);
     try {
-      p = await connector.startSession({ userId: user.id, method });
-    } catch {
+      return await opening;
+    } finally {
+      this.inFlight.delete(session.id);
+    }
+  }
+
+  private readonly inFlight = new Map<string, Promise<ReturnType<AgeVerificationService['created']>>>();
+
+  private async openAtProvider(session: AgeSession, user: AuthUser, method: AgeMethod) {
+    const connector = this.connectors.ageVerification();
+    let p: { sessionId: string; redirectUrl: string } | null = null;
+    try {
+      if (connector) p = await connector.startSession({ userId: user.id, method });
+    } catch (err) {
+      // Só o tipo do erro vai para o log (nunca dados da pessoa).
+      console.warn(`[age] provedor falhou ao abrir a sessão: ${(err as Error)?.name ?? 'erro'}`);
+    }
+    if (!p) {
       // Falha do provedor não gasta a tentativa do dia: desfaz a reserva.
       const i = this.state.age.sessions.indexOf(session);
       if (i >= 0) this.state.age.sessions.splice(i, 1);
-      throw new ApiError(500, 'erro_interno');
+      throw connector ? new ApiError(500, 'erro_interno') : new ApiError(403, 'funcionalidade_desligada');
     }
     session.providerSessionId = p.sessionId;
     session.redirectUrl = p.redirectUrl;
@@ -212,6 +242,13 @@ export class AgeVerificationService {
     } else if (result.status === 'reprovado') {
       decide('reprovado', 'reprovado_provedor', 'reprovada');
     } else if (
+      result.adult !== true ||
+      (session.method === 'estimativa_facial' ? result.estimatedAge === null : !result.documentBirthDate)
+    ) {
+      // Falha fechada: "aprovado" sem sinal de idade do método vai para a revisão da equipe.
+      decide('pendente', null, 'pendente');
+      session.inReview = true;
+    } else if (
       session.method === 'estimativa_facial' &&
       result.estimatedAge !== null &&
       result.estimatedAge < this.state.ageConfig.minEstimatedAge
@@ -229,6 +266,13 @@ export class AgeVerificationService {
     } else {
       decide('aprovado', null, 'verificada');
       user.verifiedSubjectHmac = session.subjectHmac;
+      // RN-31: a pessoa verificada passa a marcar as concessões que esta conta já recebeu.
+      if (session.subjectHmac) {
+        for (const g of this.state.rewards.grants.filter((x) => x.userId === user.id)) {
+          const key = `${g.kind}|sujeito_verificado|${session.subjectHmac}`;
+          if (!this.state.rewards.identifiers.has(key)) this.state.rewards.identifiers.set(key, g.id);
+        }
+      }
     }
     this.hub.emit({ userId: user.id }, 'age.verification.updated', {
       status: session.status,

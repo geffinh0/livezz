@@ -295,7 +295,7 @@
   "accountsTypeGoogle": "Google",
   "reauthTitle": "Confirm it is you",
   "reauthIntro": "For your security, confirm your identity to change how you sign in.",
-  "reauthOtherMethod": "You signed in on a new device: confirm with another sign-in method, different from the one you just used.",
+  "reauthOtherMethod": "For your security, confirm with another sign-in method, not the one you just used.",
   "reauthUsePassword": "Confirm with my password",
   "reauthCodeTo": "Get a code at {method}",
   "@reauthCodeTo": {
@@ -319,9 +319,9 @@
   "ageTitle": "Age verification",
   "ageIntroTitle": "Confirm you are an adult",
   "ageIntroBody": "To go live and withdraw, we confirm your age with a specialized partner. Choose how you prefer to do it.",
-  "ageMethodFace": "Face age estimation",
+  "ageMethodFace": "Verify with your face (selfie)",
   "ageMethodDocument": "Photo of an ID document",
-  "agePrivacyNote": "Verification happens on the partner's page. We don't keep the photo of your face or document.",
+  "agePrivacyNote": "Verification happens on the partner's page. We don't receive the photo of your face or document, only the result.",
   "agePendingTitle": "Verification in progress",
   "agePendingBody": "Finish on the partner's page. If you closed it before finishing, continue where you left off.",
   "ageContinue": "Continue verification",
@@ -334,9 +334,19 @@
   "ageExpiredTitle": "Verification expired",
   "ageExpiredBody": "The session stayed open too long without finishing. Start again.",
   "ageReviewTitle": "Under review by our team",
-  "ageReviewBody": "We need to check some details. We'll let you know when the review is done; until then you can't try again.",
+  "ageReviewBody": "We need to check some details. We'll let you know here in the app when the review is done; until then you can't try again.",
   "ageLimitReached": "You've reached today's attempt limit. Try again tomorrow.",
   "ageProviderTitle": "Age verification",
   "ageProviderWebHint": "Open this address to continue the verification:",
-  "ageProviderBack": "Back to the app"
+  "ageProviderBack": "Back to the app",
+  "linkChangeOrResend": "Change contact or resend the code",
+  "reauthOtherWay": "Choose another way to confirm",
+  "accountsRemoveA11y": "Unlink {method}",
+  "@accountsRemoveA11y": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  }
 }

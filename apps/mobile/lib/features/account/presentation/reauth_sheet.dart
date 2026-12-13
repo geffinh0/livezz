@@ -164,6 +164,20 @@ class _ReauthSheetState extends ConsumerState<ReauthSheet> {
                     _run(() => flow.reauthWithCode(_codeTo!.id, _code.text)),
               ),
             ),
+            TestId(
+              'reauth.code.back',
+              child: AppButton(
+                label: l.reauthOtherWay,
+                variant: AppButtonVariant.text,
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                        _codeTo = null;
+                        _code.clear();
+                        _error = null;
+                      }),
+              ),
+            ),
           ],
           AuthError(_error),
         ],

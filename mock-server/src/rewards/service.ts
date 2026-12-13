@@ -3,7 +3,7 @@ import { hmac, sha256 } from '../auth/crypto.js';
 import type { AuthSession, AuthUser } from '../auth/store.js';
 import { ApiError } from '../http/errors.js';
 import { Ledger } from '../ledger/ledger.js';
-import { todayIn } from '../profile/rules.js';
+import { secondsUntilNextDay, todayIn } from '../profile/rules.js';
 import type { Hub } from '../realtime/hub.js';
 import type { State } from '../state.js';
 import type { BonusKind, IdentifierKind } from './store.js';
@@ -40,21 +40,26 @@ export class RewardsService {
     );
   }
 
-  private linkedPhone(userId: string) {
-    return this.state.auth.methods.some(
-      (m) => m.userId === userId && m.type === 'telefone' && m.verifiedAt && m.addedVia === 'vinculo',
+  /** Todos os telefones verificados da conta (RN-31 marca cada um). */
+  private phonesOf(userId: string) {
+    return this.state.auth.methods.filter(
+      (m) => m.userId === userId && m.type === 'telefone' && m.verifiedAt,
     );
   }
 
-  private identifiers(kind: ClaimKind, user: AuthUser, deviceId: string): Array<[IdentifierKind, string]> {
+  /** ENT14: só conta de e-mail/Google que VINCULOU telefone (nenhum telefone de cadastro). */
+  private linkedPhoneOnly(userId: string) {
+    const phones = this.phonesOf(userId);
+    return phones.length > 0 && phones.every((m) => m.addedVia === 'vinculo');
+  }
+
+  private identifiers(user: AuthUser, deviceId: string): Array<[IdentifierKind, string]> {
     const ids: Array<[IdentifierKind, string]> = [
       ['conta', hmac(`conta:${user.id}`)],
       ['aparelho', hmac(`aparelho:${deviceId}`)],
     ];
-    const phone = this.phoneOf(user.id);
-    if (phone) ids.push(['telefone', hmac(`telefone:${phone}`)]);
+    for (const p of this.phonesOf(user.id)) ids.push(['telefone', hmac(`telefone:${p.identifier}`)]);
     if (user.verifiedSubjectHmac) ids.push(['sujeito_verificado', user.verifiedSubjectHmac]);
-    void kind;
     return ids;
   }
 
@@ -77,14 +82,14 @@ export class RewardsService {
     if (!this.phoneOf(user.id)) throw new ApiError(403, 'sem_permissao', { reason: 'telefone_necessario' });
     // ENT14: a recompensa é por VINCULAR um telefone a uma conta de e-mail/Google
     // (não para quem criou a conta pelo telefone).
-    if (kind === 'phone_link' && !this.linkedPhone(user.id)) {
+    if (kind === 'phone_link' && !this.linkedPhoneOnly(user.id)) {
       throw new ApiError(403, 'sem_permissao', { reason: 'nao_elegivel' });
     }
     if (new Ledger(this.state.ledger).hasBusinessKey(this.businessKey(kind, user))) {
       throw new ApiError(409, 'conflito', { reason: 'ja_recebido' });
     }
     // RN-31: o mesmo aparelho, telefone ou pessoa já recebeu (em qualquer conta).
-    for (const [idKind, value] of this.identifiers(kind, user, deviceId)) {
+    for (const [idKind, value] of this.identifiers(user, deviceId)) {
       if (this.state.rewards.identifiers.has(this.key(kind, idKind, value))) {
         throw new ApiError(403, 'sem_permissao', { reason: 'nao_elegivel' });
       }
@@ -101,8 +106,9 @@ export class RewardsService {
     const value = (kind: ClaimKind) => {
       try {
         return { coins: this.check(kind, user, session.deviceId) };
-      } catch {
-        return null;
+      } catch (e) {
+        if (e instanceof ApiError) return null; // não elegível agora
+        throw e;
       }
     };
     const viaPhone = this.state.auth.methods.some((m) => m.userId === user.id && m.type === 'telefone');
@@ -140,6 +146,7 @@ export class RewardsService {
       promoCap: {
         day: todayIn(this.state.tenant.timezone, new Date(this.clock())),
         cap: this.state.economy.bonus.dailyCapCoins,
+        retryAfterSeconds: secondsUntilNextDay(this.state.tenant.timezone, new Date(this.clock())),
       },
     });
     this.state.rewards.grants.push({
@@ -151,7 +158,7 @@ export class RewardsService {
       transactionId: tx.id,
       createdAt: tx.createdAt,
     });
-    for (const [idKind, value] of this.identifiers(kind, user, session.deviceId)) {
+    for (const [idKind, value] of this.identifiers(user, session.deviceId)) {
       this.state.rewards.identifiers.set(this.key(kind, idKind, value), grantId);
     }
     const wallet = ledger.walletOf(user.id);

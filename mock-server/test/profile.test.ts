@@ -154,7 +154,7 @@ describe('bloqueio de menor (ENT10)', () => {
     expect(r.statusCode).toBe(403);
     expect(r.json().error.code).toBe('menor_de_idade');
     const protocol = r.json().error.details.protocol as string;
-    expect(protocol).toMatch(/^P-[0-9A-Z_-]{8}$/);
+    expect(protocol).toMatch(/^P-[A-HJ-NP-Z2-9]{8}$/);
     expect(protocol).not.toContain(t.user.id);
     expect(mock.state.auth.users.get(t.user.id)).toMatchObject({
       accountStatus: 'congelada',

@@ -13,6 +13,7 @@ import '../core/config/data/config_repository.dart';
 import '../core/config/data/key_value_store.dart';
 import '../core/env/app_env.dart';
 import '../core/env/version.dart';
+import '../core/errors/app_failure.dart';
 import '../core/http/api_client.dart';
 import '../core/http/app_gate.dart';
 import '../core/i18n/locales.dart';
@@ -223,8 +224,8 @@ final realtimeClientProvider = Provider<RealtimeClient>((ref) {
         // `menor_de_idade` com o protocolo), e o portão global mostra a tela.
         try {
           await session.reloadMe();
-        } on Object {
-          // Esperado: a sessão já foi revogada.
+        } on AppFailure {
+          // Esperado: a sessão já foi revogada (o portão já recebeu o motivo).
         }
       }
       session.sessionEnded(

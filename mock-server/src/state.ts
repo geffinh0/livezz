@@ -205,6 +205,7 @@ function seedAuth(store: AuthStore): AuthStore {
       phoneOfferSeenAt: null,
       verifiedSubjectHmac: null,
       passwordResetAt: null,
+      trustedDeviceIds: [],
       createdAt: at,
     });
     if (a.email) {

@@ -44,8 +44,9 @@ export function sha256(value: string): string {
   return createHash('sha256').update(signingKey).update(value).digest('base64url');
 }
 
-/** HMAC-SHA256 com a chave do servidor: identificadores enumeráveis (telefone, e-mail). */
 // Q-76: chave própria para o HMAC do sujeito verificado (RN-31), separada da dos tokens.
+// No mock, sem a variável, é aleatória por boot (os dados também são em memória). No
+// backend real ela é obrigatória e estável: sem ela, o boot falha.
 const subjectKey = process.env.MOCK_SUBJECT_HMAC_SECRET
   ? Buffer.from(process.env.MOCK_SUBJECT_HMAC_SECRET)
   : randomBytes(32);
@@ -55,6 +56,16 @@ export function subjectHmac(subjectId: string): string {
   return createHmac('sha256', subjectKey).update(subjectId).digest('base64url');
 }
 
+/** Código curto legível (só letras maiúsculas e dígitos), com chave: não dá para calcular de fora. */
+export function shortCode(value: string, length = 8): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem 0/O, 1/I
+  const bytes = createHmac('sha256', signingKey).update(value).digest();
+  let out = '';
+  for (let i = 0; i < length; i++) out += alphabet[(bytes[i] ?? 0) % alphabet.length];
+  return out;
+}
+
+/** HMAC-SHA256 com a chave do servidor: identificadores enumeráveis (telefone, e-mail). */
 export function hmac(value: string): string {
   return createHmac('sha256', signingKey).update(value).digest('base64url');
 }

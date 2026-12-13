@@ -226,6 +226,21 @@ class _LinkMethodSheetState extends ConsumerState<LinkMethodSheet> {
                 onPressed: _confirm,
               ),
             ),
+            // Destino errado ou código vencido: volta para trocar ou reenviar.
+            TestId(
+              'link.change',
+              child: AppButton(
+                label: l.linkChangeOrResend,
+                variant: AppButtonVariant.text,
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                        _destination = null;
+                        _code.clear();
+                        _error = null;
+                      }),
+              ),
+            ),
           ],
         ],
       ),

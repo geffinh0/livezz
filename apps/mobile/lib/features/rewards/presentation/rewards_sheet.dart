@@ -100,17 +100,18 @@ class _RewardsSheetState extends ConsumerState<RewardsSheet> {
                 textAlign: TextAlign.center,
               ),
             ),
-            if (o.welcomeCoins != null && o.phoneLinkCoins != null) ...[
-              const SizedBox(height: AppSpace.sm),
+            // De onde vêm as moedas, sempre (uma ou as duas origens).
+            const SizedBox(height: AppSpace.sm),
+            if (o.welcomeCoins != null)
               Text(
                 l.rewardsWelcome(o.welcomeCoins!),
                 textAlign: TextAlign.center,
               ),
+            if (o.phoneLinkCoins != null)
               Text(
                 l.rewardsPhone(o.phoneLinkCoins!),
                 textAlign: TextAlign.center,
               ),
-            ],
           ],
           AuthError(_error),
           const SizedBox(height: AppSpace.xl),

@@ -113,7 +113,7 @@ Respostas: `ack` `{ refId, ok, error? }` (`refId` = `id` do envelope enviado pel
 ### Economia
 | type | data (resumo) | Usado por | Status |
 | --- | --- | --- | --- |
-| wallet.updated | `{ coins, freeCoins, diamonds, bonusDiamonds, reason, transactionId }` (para o próprio usuário) | ECO01, ENT13, ENT14 | proposto (plano 1d: `reason` = `bonus_boas_vindas`, `recompensa_telefone`) |
+| wallet.updated | `{ coins, freeCoins, diamonds, bonusDiamonds, balanceVersion, reason, transactionId }` (para o próprio usuário) | ECO01, ENT13, ENT14 | no mock (plano 1d: `reason` = `bonus_boas_vindas`, `recompensa_telefone`) |
 | purchase.completed | `{ purchaseId, coins }` | ECO02, POR04 | proposto |
 | purchase.failed | `{ purchaseId, code }` | ECO02, POR04 | proposto |
 | payout.updated | `{ payoutId, status, reason? }` | ECO01, POR02 | proposto |

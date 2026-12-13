@@ -189,7 +189,7 @@ class _AgeVerificationScreenState extends ConsumerState<AgeVerificationScreen> {
               methodButton(AgeMethod.documento, primary: false),
             ],
             const SizedBox(height: AppSpace.md),
-            Text(l.agePrivacyNote, style: theme.textTheme.bodySmall),
+            Text(l.agePrivacyNote, style: theme.textTheme.bodyMedium),
           ],
           if (v.status == AgeStatus.pendente && !v.inReview)
             TestId(

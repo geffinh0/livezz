@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type {
   AgeVerificationConnector,
   AgeProviderResult,
@@ -79,7 +79,10 @@ export function fakeAgeVerification(): FakeAgeVerification {
     },
     verifyCallback: (headers, body) => {
       const sig = headers['x-age-signature'];
-      if (typeof sig !== 'string' || sig !== sign(body)) return null;
+      // O conector real assina o corpo CRU; o fake reserializa (só aceita o próprio formato).
+      const expected = Buffer.from(sign(body));
+      if (typeof sig !== 'string' || sig.length !== expected.length) return null;
+      if (!timingSafeEqual(Buffer.from(sig), expected)) return null;
       const id = (body as { sessionId?: unknown })?.sessionId;
       return typeof id === 'string' ? id : null;
     },

@@ -217,6 +217,10 @@ void main() {
       );
       await tapId(t, 'link.confirm');
       expect(find.text(_pt.accountsInUse), findsOneWidget);
+      // Número errado: volta para trocar (ou reenviar) sem fechar a folha.
+      await tapId(t, 'link.change');
+      expect(find.bySemanticsIdentifier('link.destination'), findsOneWidget);
+      expect(find.bySemanticsIdentifier('link.code'), findsNothing);
     },
   );
 

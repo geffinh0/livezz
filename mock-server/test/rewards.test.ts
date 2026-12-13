@@ -263,6 +263,22 @@ describe('recompensa por vincular telefone (ENT14, Q-72, Q-79)', () => {
     expect(new Ledger(mock.state.ledger).globalSums()).toEqual({ moeda_gratis: 0 });
   });
 
+  it('ENT14: conta criada pelo telefone que vincula outro número não ganha a recompensa', async () => {
+    const mock = await buildApp();
+    await bonusOn(mock);
+    const t = await completeAccount(mock, '+5511966660031');
+    mock.state.auth.sessions.forEach((x) => {
+      if (x.userId === t.user.id) x.createdAt = Date.now();
+    });
+    expect((await linkPhone(mock, t.accessToken, '+5511966660032')).statusCode).toBe(201);
+    const r = await claim(mock, t.accessToken, 'tel-0031', 'phone_link');
+    expect(r.json().error).toMatchObject({ code: 'sem_permissao', details: { reason: 'nao_elegivel' } });
+    // Boas-vindas marca OS DOIS números (RN-31): nenhum rende de novo em outra conta.
+    expect((await claim(mock, t.accessToken, 'boas-0031')).statusCode).toBe(200);
+    const keys = [...mock.state.rewards.identifiers.keys()].filter((k) => k.includes('|telefone|'));
+    expect(keys).toHaveLength(2);
+  });
+
   it('Q-72: número desvinculado não rende de novo em outra conta', async () => {
     const mock = await buildApp();
     const c = await carlaAfterBonus(mock);

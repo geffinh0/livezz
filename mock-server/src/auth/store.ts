@@ -38,6 +38,12 @@ export interface AuthUser {
   verifiedSubjectHmac: string | null;
   /** Última redefinição de senha (a próxima sessão é `pos_redefinicao`, Q-73). */
   passwordResetAt: number | null;
+  /**
+   * Q-73: aparelhos confiáveis. Fora desta lista, toda sessão é estrita (mexer nos
+   * métodos exige prova por OUTRO método). Primeiro login confia no aparelho;
+   * redefinir a senha zera a lista; prova por outro método confia no aparelho.
+   */
+  trustedDeviceIds: string[];
   createdAt: string;
 }
 
