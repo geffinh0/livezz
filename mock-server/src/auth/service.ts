@@ -479,6 +479,9 @@ export class AuthService {
       language: 'pt-BR',
       storeAgeSignal: null,
       frozenAt: null,
+      onboardingCompletedAt: null,
+      phoneOfferSeenAt: null,
+      verifiedSubjectHmac: null,
       createdAt: new Date(this.clock()).toISOString(),
     };
     this.store.users.set(u.id, u);

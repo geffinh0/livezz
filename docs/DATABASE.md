@@ -56,8 +56,8 @@ Usada por: ENT*, PER*, quase tudo · `/v1/me`, `/v1/users/*`
 | idioma | enum | `pt-BR`, `en` (RN-07, CFG14) |
 | faixa_etaria_loja | objeto? | sinal de idade da loja (Play Age Signals) enviado pelo app no cadastro: { status: shared/not_shared/verification_required/unavailable, idade_min?, idade_max? } (JSON `storeAgeSignal` com `ageLower`/`ageUpper`). Só restringe: idade_min ou idade_max < 18 congela a conta (RN-01, Q-64) |
 | congelada_em | data? | quando a conta foi congelada por menor de idade (Q-58, ENT10) |
-| oferta_telefone_vista_em | data? | plano 1d (proposta): "Agora não" na oferta de vincular telefone (ENT14); a oferta não volta |
-| cadastro_completo_em | data? | plano 1d (proposta): quando terminou o cadastro inicial (Q-77: bônus só para quem completou depois de ligado) |
+| oferta_telefone_vista_em | data? | plano 1d (em uso no mock, `phoneOfferSeenAt`): "Agora não" na oferta de vincular telefone (ENT14); a oferta não volta |
+| cadastro_completo_em | data? | plano 1d (em uso no mock, `onboardingCompletedAt`; contas de teste: completas desde sempre): quando terminou o cadastro inicial (Q-77: bônus só para quem completou depois de ligado) |
 | faixa_etaria_consultada_em | data? | |
 | tutoriais_vistos | lista de texto | NAV04 |
 | criado_em / atualizado_em / excluido_em | data | |
@@ -274,7 +274,7 @@ Usada por: MSG02–MSG12, CFG10 · id, conversa_id, autor_id, tipo (`texto`, `im
 
 ## Economia (ledger)
 
-### ConcessaoBonus — proposta (plano 1d)
+### ConcessaoBonus — em uso no mock (plano 1d; `state.rewards`: `grants` + `identifiers`)
 Usada por: ENT13, ENT14, RN-31 · id, tipo_bonus (`boas_vindas`, `telefone`), usuario_id, moedas, versao_config, transacao_id, criado_em; e uma linha de **identificador** por concessão: (tipo_bonus, tipo_identificador `conta`|`aparelho`|`telefone`|`sujeito_verificado`, valor_hmac 🔒) **único** (telefone normalizado em E.164 antes do HMAC). Nunca apagada, nem ao desvincular o telefone ou excluir a conta (só os HMAC ficam, Q-69, Q-72, Q-76).
 
 ### RegistroIdempotencia — em uso no mock (plano 1d, ADR 0013; `LedgerStore.idempotency`)
@@ -290,7 +290,7 @@ Usada por: ECO06 e tudo que envolve valor · campos: id, tipo (`compra`, `presen
 campos: id, transacao_id, conta_id, valor (inteiro com sinal), criado_em. **Invariante:** soma dos lançamentos de uma transação por moeda = 0 (RN-26). Imutável.
 
 ### ConfigEconomia — proposta (versão vigente + histórico)
-Usada por: ADM13, RN-21–RN-32, RN-50, RN-53, RN-58 · taxas_plataforma_bp por origem (`presente`, `chamada`, `live_privada`, `midia_paga`), conversao_diamante_centavos, saque_minimo_diamantes, saque_taxa_fixa_centavos, retencao_dias, regras_diamante_bonus (sacavel, proporcao_bp, limite_periodo), ordem_gasto (`gratis_primeiro`, `pagas_primeiro`), limites (envio, compra, saque), bonus (boas_vindas {ativo, moedas, ligado_em}, telefone {ativo, moedas}, teto_diario_moedas?, periodico; plano 1d: padrão desligado, Q-60, Q-61, Q-74, Q-77), custo_iniciar_conversa (ligado, moedas), janela_reembolso_s, confirmacao_envio_acima, super_presente_intervalo_s, vigente_desde, alterada_por.
+Usada por: ADM13, RN-21–RN-32, RN-50, RN-53, RN-58 · taxas_plataforma_bp por origem (`presente`, `chamada`, `live_privada`, `midia_paga`), conversao_diamante_centavos, saque_minimo_diamantes, saque_taxa_fixa_centavos, retencao_dias, regras_diamante_bonus (sacavel, proporcao_bp, limite_periodo), ordem_gasto (`gratis_primeiro`, `pagas_primeiro`), limites (envio, compra, saque), bonus (boas_vindas {ativo, moedas, ligado_em}, telefone {ativo, moedas, ligado_em}, teto_diario_moedas?, periodico; plano 1d em uso no mock como `state.economy`: padrão desligado, Q-60, Q-61, Q-74, Q-77; `versao` gravada na concessão), custo_iniciar_conversa (ligado, moedas), janela_reembolso_s, confirmacao_envio_acima, super_presente_intervalo_s, vigente_desde, alterada_por.
 
 ### ConfigProgressao — proposta
 Usada por: ADM20, RN-61, RN-63, RN-70 · xp_constante (50), xp_expoente (2,2), nivel_maximo (100), pesos_xp (moeda, minuto_assistido, minuto_transmitido, limites diários), recompensas_por_nivel, familia (nivel_minimo, custo_moedas, limite_membros), vigente_desde, alterada_por.
@@ -476,3 +476,4 @@ Valor inicial no mock: flags de login e anti-bot de `mock-server/fixtures/config
 | 2026-12-13 | Plano 1d (proposta): ConcessaoBonus; ledger para bônus (ADR 0013); ConfigEconomia.bonus com boas-vindas e telefone; VerificacaoIdade (expira_em, motivo, sujeito_hmac); MetodoLogin.id; AvisoConta metodo_vinculado/removido; Usuario.oferta_telefone_vista_em; Sessao.reautenticada_em | ENT09, ENT13, ENT14, ENT15 (Q-70 a Q-72) |
 | 2026-12-13 | Revisões do plano 1d: RegistroIdempotencia; ConcessaoBonus por identificador; TransacaoLedger.chave_negocio; tipos de ContaLedger; ConfigVerificacaoIdade; teto diário de bônus; Sessao.origem; CodigoVerificacao link/reauth; Usuario.cadastro_completo_em | Q-73 a Q-79, ADR 0013 |
 | 2026-12-13 | Ledger mínimo em uso no mock (ContaLedger, TransacaoLedger, LancamentoLedger, RegistroIdempotencia; `postTransaction` síncrono; teto diário) e GET /wallet | Plano 1d passo 2, ADR 0013 |
+| 2026-12-13 | ConcessaoBonus, ConfigEconomia.bonus, Usuario.onboardingCompletedAt/phoneOfferSeenAt/verifiedSubjectHmac em uso no mock; resgate de boas-vindas | Plano 1d passo 3 (ENT13) |

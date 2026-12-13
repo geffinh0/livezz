@@ -62,6 +62,18 @@ function applyScenario(ctx: MockContext, name: ScenarioName, active: boolean) {
     Object.assign(cfg.flags, changed);
     bumpConfig(ctx, { flags: changed });
   }
+  if (name === 'bonus-ligado') {
+    // SÓ TESTE: valores de exemplo (o comprador define os reais no painel).
+    const eco = ctx.getState().economy;
+    const now = new Date().toISOString();
+    eco.version += 1;
+    eco.bonus.welcome = active
+      ? { active: true, coins: 100, enabledAt: now }
+      : { active: false, coins: 0, enabledAt: null };
+    eco.bonus.phone = active
+      ? { active: true, coins: 50, enabledAt: now }
+      : { active: false, coins: 0, enabledAt: null };
+  }
   if (name === 'termos-novos') {
     const terms = cfg.legalTexts.terms;
     if (terms) {

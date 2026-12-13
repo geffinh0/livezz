@@ -12,6 +12,8 @@ import { attachRealtime } from './realtime/server.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerProfileRoutes } from './routes/profile.js';
 import { registerWalletRoutes } from './routes/wallet.js';
+import { registerRewardsRoutes } from './routes/rewards.js';
+import { RewardsService } from './rewards/service.js';
 import { ProfileService } from './profile/service.js';
 import { registerConfigRoutes } from './routes/config.js';
 import { registerDeviceRoutes } from './routes/devices.js';
@@ -91,7 +93,9 @@ export async function buildApp(opts: BuildOptions = {}): Promise<MockServer> {
   registerConfigRoutes(app, getState);
   registerDeviceRoutes(app, getState, antibot, (ip) => holder.auth.hitIp('device', ip));
   registerAuthRoutes(app, holder.auth, antibot, getState);
-  registerProfileRoutes(app, holder.auth, new ProfileService(getState, holder.auth));
+  const rewards = new RewardsService(getState, holder.hub);
+  registerProfileRoutes(app, holder.auth, new ProfileService(getState, holder.auth), rewards);
+  registerRewardsRoutes(app, holder.auth, rewards, getState);
   registerWalletRoutes(app, holder.auth, getState);
   attachRealtime(app, holder.hub, getState, holder.auth);
   registerMockRoutes(app, {

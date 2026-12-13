@@ -1,4 +1,10 @@
 import { createLedgerStore, type LedgerStore } from './ledger/ledger.js';
+import {
+  createRewardsStore,
+  defaultEconomyConfig,
+  type EconomyConfig,
+  type RewardsStore,
+} from './rewards/store.js';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,7 +48,8 @@ export type ScenarioName =
   | 'entrada-desligada'
   | 'exigir-desafio'
   | 'token-expira-rapido'
-  | 'termos-novos';
+  | 'termos-novos'
+  | 'bonus-ligado';
 export const scenarioNames: readonly ScenarioName[] = [
   'erro-500',
   'rede-lenta',
@@ -53,6 +60,7 @@ export const scenarioNames: readonly ScenarioName[] = [
   'exigir-desafio',
   'token-expira-rapido',
   'termos-novos',
+  'bonus-ligado',
 ];
 
 /** Dispositivo (DATABASE.md). */
@@ -89,6 +97,10 @@ export interface State {
   profileLists: ProfileLists;
   /** Ledger mínimo (ADR 0013). */
   ledger: LedgerStore;
+  /** ConfigEconomia.bonus (padrão desligado, Q-60, Q-61, Q-74). */
+  economy: EconomyConfig;
+  /** ConcessaoBonus (RN-31): nunca apagadas. */
+  rewards: RewardsStore;
 }
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -147,6 +159,8 @@ export function createState(tenantId = 'liveapp'): State {
     tenant: { id: tenant.id, appName: tenant.appName, timezone: tenant.timezone },
     profileLists: readJson<ProfileLists>(join(fixturesDir, 'profile.json')),
     ledger: createLedgerStore(),
+    economy: defaultEconomyConfig(),
+    rewards: createRewardsStore(),
   };
 }
 
@@ -181,6 +195,9 @@ function seedAuth(store: AuthStore): AuthStore {
       language: a.language ?? 'pt-BR',
       storeAgeSignal: null,
       frozenAt: null,
+      onboardingCompletedAt: at, // contas de teste: completas desde sempre (antes de qualquer bônus)
+      phoneOfferSeenAt: null,
+      verifiedSubjectHmac: null,
       createdAt: at,
     });
     if (a.email) {

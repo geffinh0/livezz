@@ -60,7 +60,7 @@ Detalhes por código: `menor_de_idade` → `{ protocol }`; `verificacao_idade_ne
 | POST | /me/reauth | Reautenticação recente para ações sensíveis | ENT15 | proposto (plano 1d) |
 | POST | /me/codes | Códigos autenticados (vincular, reautenticar) | ENT15 | proposto (plano 1d) |
 | POST | /webhooks/age/{provider} | Resultado da verificação de idade (provedor) | ENT09 | proposto (plano 1d) |
-| POST | /me/phone-offer/dismiss | "Agora não" na oferta de vincular telefone | ENT14 | proposto (plano 1d) |
+| POST | /me/phone-offer/dismiss | "Agora não" na oferta de vincular telefone | ENT14 | no mock (plano 1d) |
 | GET | /me/sessions · DELETE /me/sessions/{id} | Sessões ativas | ENT19, CFG02 | proposto |
 | POST | /me/terms/accept | Aceitar versão de termo/política/regras | ENT16, TRA01 | no mock |
 | POST | /me/age-verification | Iniciar verificação de idade | ENT09 | proposto (plano 1d) |
@@ -194,7 +194,7 @@ Detalhes por código: `menor_de_idade` → `{ protocol }`; `verificacao_idade_ne
 | POST | /store/web/charges | Criar cobrança de recarga no portal (Pix/cartão via provedor) | POR04 | proposto |
 | GET | /store/web/charges/{id} | Situação da cobrança | POR04 | proposto |
 | POST | /webhooks/payments/{provider} | Confirmação do provedor de pagamento (assinatura verificada) | POR04, POR05, ECO02 | proposto |
-| POST | /rewards/claim | Resgatar moedas grátis/bônus | ECO05, ENT13, ENT14 | proposto (plano 1d: `welcome`, `phone_link`) |
+| POST | /rewards/claim | Resgatar moedas grátis/bônus | ECO05, ENT13, ENT14 | no mock (plano 1d: `welcome`, `phone_link`) |
 | GET · PUT | /me/payout-details | Dados de recebimento (só no portal) | POR03 | proposto |
 | GET | /payouts/quote?diamonds= | Simular saque (só no portal) | POR02 | proposto |
 | POST · GET | /payouts | Solicitar / listar saques (só no portal) | POR02, POR06, EST06 | proposto |

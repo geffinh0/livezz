@@ -64,7 +64,7 @@ Decisões: Q-56, Q-57, Q-60, Q-61, Q-62, Q-67, Q-69 a Q-79 (`docs/QUESTOES-ABERT
 ## Passos (fatiados por item: mock → app → E2E)
 1. Contratos, DATABASE (`proposta`), ADR 0013 ajustada; `revisor-seguranca` na ADR e nos contratos. ✅
 2. mock: núcleo do ledger (`postTransaction`, idempotência, teto, `GET /wallet`, evento) + testes de dinheiro. ✅
-3. mock: recompensa de boas-vindas (config, elegibilidade, RN-31, claim, `offers`) + testes.
+3. mock: recompensa de boas-vindas (config, elegibilidade, RN-31, claim, `offers`) + testes. ✅
 4. app: overlay do ENT13 + widget + E2E `ENT13.cjs` (conta por telefone).
 5. mock: `POST /me/codes`, reautenticação, métodos vinculados (listar, vincular, desvincular, avisos, origem da sessão) + testes.
 6. app: Contas vinculadas + reautenticação + widget + E2E `ENT15*.cjs`.

@@ -4,6 +4,7 @@ import { requireAuth } from '../auth/middleware.js';
 import type { AuthService } from '../auth/service.js';
 import { isEnglish } from '../http/errors.js';
 import type { ProfileService } from '../profile/service.js';
+import type { RewardsService } from '../rewards/service.js';
 
 // Cadastro inicial (plano 1c) — docs/API.md "Cadastro inicial".
 const Gender = Type.Union([
@@ -46,7 +47,12 @@ const InterestsBody = Type.Object(
   { additionalProperties: false },
 );
 
-export function registerProfileRoutes(app: FastifyInstance, auth: AuthService, profile: ProfileService) {
+export function registerProfileRoutes(
+  app: FastifyInstance,
+  auth: AuthService,
+  profile: ProfileService,
+  rewards: RewardsService,
+) {
   // GET /me: liberado com termos e cadastro pendentes (o app precisa saber o que falta).
   const open = requireAuth(auth, { allowPendingTerms: true, allowPendingProfile: true });
   // Cadastro: dado pessoal (data, gênero) só depois de aceitar termos e privacidade (LGPD).
@@ -55,7 +61,8 @@ export function registerProfileRoutes(app: FastifyInstance, auth: AuthService, p
 
   app.get('/v1/me', { preHandler: open }, async (req) => {
     if (!req.auth) throw new Error('auth ausente');
-    return profile.me(req.auth.user);
+    // `offers` é informativo; o resgate decide de novo (plano 1d).
+    return { ...profile.me(req.auth.user), offers: rewards.offers(req.auth.user, req.auth.session) };
   });
 
   app.patch<{ Body: Static<typeof PatchBody> }>(

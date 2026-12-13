@@ -42,6 +42,13 @@ export class ProfileService {
     return this.getState();
   }
 
+  /** Primeira vez que o cadastro fica completo (Q-77). */
+  private markCompleted(user: AuthUser) {
+    if (user.onboardingCompletedAt === null && pendingSteps(user).length === 0) {
+      user.onboardingCompletedAt = new Date(this.clock()).toISOString();
+    }
+  }
+
   /** GET /me: o único lugar onde gênero e data aparecem (Q-59). */
   me(user: AuthUser) {
     const steps = pendingSteps(user);
@@ -104,6 +111,7 @@ export class ProfileService {
     user.storeAgeSignal = signal;
     if (body.gender !== undefined) user.gender = body.gender;
     if (body.language !== undefined) user.language = body.language;
+    this.markCompleted(user);
     return this.me(user);
   }
 
@@ -174,6 +182,7 @@ export class ProfileService {
     if (reason === 'formato') throw new ApiError(400, 'validacao', { field: 'username' });
     if (reason !== null) throw new ApiError(409, 'username_indisponivel', { reason });
     user.username = u;
+    this.markCompleted(user);
     return { username: u };
   }
 
@@ -193,5 +202,6 @@ export class ProfileService {
       throw new ApiError(400, 'validacao', { field: 'ids' });
     }
     user.interests = [...ids];
+    this.markCompleted(user);
   }
 }

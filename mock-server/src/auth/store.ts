@@ -30,6 +30,12 @@ export interface AuthUser {
   language: Language;
   storeAgeSignal: StoreAgeSignal | null;
   frozenAt: string | null;
+  /** Quando terminou o cadastro inicial (Q-77: bônus só para quem completou depois de ligado). */
+  onboardingCompletedAt: string | null;
+  /** "Agora não" na oferta de vincular telefone (ENT14). */
+  phoneOfferSeenAt: string | null;
+  /** HMAC do sujeito verificado no provedor (ENT09; RN-31). */
+  verifiedSubjectHmac: string | null;
   createdAt: string;
 }
 
