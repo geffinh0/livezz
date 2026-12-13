@@ -43,6 +43,8 @@ final _en = lookupAppLocalizations(const Locale('en'));
 void main() {
   late _Api api;
   late FakeRealtime rt;
+  var camera = CameraAccess.granted;
+  var settingsOpened = false;
 
   Future<void> show(
     WidgetTester t, {
@@ -52,6 +54,8 @@ void main() {
   }) async {
     api = _Api();
     if (initial != null) api.current = initial;
+    camera = CameraAccess.granted;
+    settingsOpened = false;
     rt = FakeRealtime();
     await t.pumpWidget(
       harness(
@@ -63,6 +67,11 @@ void main() {
           ageApiProvider.overrideWithValue(api),
           ageWebViewSupportedProvider.overrideWithValue(false),
           realtimeClientProvider.overrideWithValue(rt),
+          cameraAccessProvider.overrideWithValue(() async => camera),
+          openAppSettingsProvider.overrideWithValue(() async {
+            settingsOpened = true;
+            return true;
+          }),
         ],
       ),
     );
@@ -145,6 +154,28 @@ void main() {
     await show(t, initial: const AgeVerification(status: AgeStatus.expirado));
     expect(shows('age.status.expired'), isTrue);
     expect(shows('age.start.documento'), isTrue);
+  });
+
+  testWidgets('ENT09: câmera negada não abre o provedor nem gasta tentativa', (
+    t,
+  ) async {
+    await show(t);
+    camera = CameraAccess.denied;
+    await tapId(t, 'age.start.estimativa_facial');
+    expect(api.started, isEmpty);
+    expect(find.text(_pt.ageCameraNeeded), findsOneWidget);
+    expect(shows('age.camera.settings'), isFalse);
+  });
+
+  testWidgets('ENT09: câmera bloqueada oferece abrir as configurações', (
+    t,
+  ) async {
+    await show(t);
+    camera = CameraAccess.blocked;
+    await tapId(t, 'age.start.documento');
+    expect(api.started, isEmpty);
+    await tapId(t, 'age.camera.settings');
+    expect(settingsOpened, isTrue);
   });
 
   testWidgets('ENT09: limite do dia mostra o motivo', (t) async {

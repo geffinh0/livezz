@@ -46,13 +46,26 @@ class _AgeVerificationScreenState extends ConsumerState<AgeVerificationScreen> {
     super.dispose();
   }
 
+  bool _cameraBlocked = false;
+
   Future<void> _start(AgeMethod method) async {
     final l = AppLocalizations.of(context);
     setState(() {
       _busy = method;
       _error = null;
+      _cameraBlocked = false;
     });
     try {
+      // Os dois métodos usam a câmera na página do parceiro: pede antes.
+      final camera = await ref.read(cameraAccessProvider)();
+      if (!mounted) return;
+      if (camera != CameraAccess.granted) {
+        setState(() {
+          _error = l.ageCameraNeeded;
+          _cameraBlocked = camera == CameraAccess.blocked;
+        });
+        return;
+      }
       final url = await ref.read(ageApiProvider).start(method);
       if (!mounted) return;
       if (!isAllowedProviderStart(url)) {
@@ -203,6 +216,15 @@ class _AgeVerificationScreenState extends ConsumerState<AgeVerificationScreen> {
               ),
             ),
           AuthError(_error),
+          if (_cameraBlocked)
+            TestId(
+              'age.camera.settings',
+              child: AppButton(
+                label: l.actionOpenSettings,
+                variant: AppButtonVariant.text,
+                onPressed: () => ref.read(openAppSettingsProvider)(),
+              ),
+            ),
         ],
       ),
     );

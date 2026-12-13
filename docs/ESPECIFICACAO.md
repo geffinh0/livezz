@@ -39,7 +39,7 @@
   - Aceite: código por e-mail → nova senha → encerra outras sessões (RN-04).
 - [~] **ENT08 Dados iniciais** — feito no plano 1c; falta: sinal de idade real da loja (plugin nativo do Play Age Signals, Fase 12, Q-64)
   - Aceite: nome de exibição (RN-05), data de nascimento (não editável depois, RN-01), gênero opcional; o app consulta o sinal de idade/faixa etária da loja (Play Age Signals) e, se indicar menor, ou se a data indicar menor, vai para ENT10.
-- [~] **ENT09 Verificação forte de idade** (plano 1d: mock, tela e E2E web prontos; falta pedir a permissão de câmera no Android e o fluxo Maestro `e2e/ENT09.yaml`, M-081)
+- [~] **ENT09 Verificação forte de idade** (plano 1d: mock, tela, câmera no Android (Q-81) e E2E web prontos; falta rodar o fluxo Maestro `e2e/ENT09.yaml` na máquina do usuário)
   - Aceite: exigida para transmitir e para sacar (RN-01) quando ligada pelo comprador (padrão ligada); métodos estimativa facial e documento; provedor escolhido pelo comprador via conector (padrão Yoti); estados pendente/aprovado/reprovado/expirado; reprovado não transmite nem saca; menor detectado vai para ENT10; resultado chega por evento. Desligada pelo comprador: o fluxo some e TRA01 não exige.
   - Dados: VerificacaoIdade · Depende: TRV13, ADM19 · Jurídico: Q-41
 - [x] **ENT10 Bloqueio de menor de idade**

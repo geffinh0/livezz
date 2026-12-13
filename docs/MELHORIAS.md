@@ -89,6 +89,6 @@
 | M-078 | 2026-12-13 | ux | baixa | Ícones grandes das folhas (presente, convite, idade) com tamanho por token e escalando com a fonte | DESIGN-SYSTEM | aberta |
 | M-079 | 2026-12-13 | ux | baixa | Verificação de idade: botão "Concluir" no estado aprovado; no web de teste, endereço do provedor copiável | ENT09 | aberta |
 | M-080 | 2026-12-13 | ux | baixa | Presente: depois de bater no teto do dia, desabilitar "Resgatar" e explicar quando volta | ENT13 | aberta |
-| M-081 | 2026-12-13 | plataforma | alta | Android: pedir a permissão de câmera em tempo de execução antes de abrir a WebView do provedor (estimativa facial) e testar no Maestro | ENT09 | aberta |
+| M-081 | 2026-12-13 | plataforma | alta | Android: pedir a permissão de câmera em tempo de execução antes de abrir a WebView do provedor (estimativa facial) e testar no Maestro | ENT09 | feita no código (Q-81, `permission_handler` + `CAMERA` no manifesto + `e2e/ENT09.yaml`); falta rodar o Maestro na máquina do usuário |
 | M-082 | 2026-12-13 | segurança | alta | Backend real: chave do HMAC do sujeito verificado obrigatória e estável (boot falha sem ela), senão os HMACs gravados deixam de bater (RN-31, Q-76) | Q-76, Fase 11 | aberta |
 | M-083 | 2026-12-13 | ux | baixa | Contas vinculadas: indicador de carregando enquanto desvincula | ENT15 | aberta |

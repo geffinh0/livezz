@@ -348,5 +348,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "ageCameraNeeded": "To verify your age, allow camera access."
 }

@@ -1,0 +1,58 @@
+# ENT09 no Android: a verificação de idade pede a câmera antes de abrir a página
+# do provedor (WebView). Erro: câmera negada não abre o provedor.
+# Pré-requisitos: docs em apps/mobile/e2e/README.md (mock-server + adb reverse).
+appId: com.seudominio.liveapp
+env:
+  MOCK_URL: http://localhost:3000
+name: ENT09
+---
+# Caminho de erro: câmera negada → mensagem, provedor não abre
+- runScript:
+    file: scripts/mock.js
+    env:
+      ACTION: reset
+- launchApp:
+    clearState: true
+    permissions:
+      camera: deny
+- runFlow:
+    file: scripts/login-ana.yaml
+- tapOn:
+    id: age.start.estimativa_facial
+- extendedWaitUntil:
+    visible:
+      id: auth.error
+    timeout: 10000
+- assertNotVisible:
+    id: age.provider
+- takeScreenshot: build/e2e/ENT09-camera-negada
+
+# Caminho principal: câmera permitida → página do provedor (WebView) → aprovado
+- runScript:
+    file: scripts/mock.js
+    env:
+      ACTION: reset
+- launchApp:
+    clearState: true
+    permissions:
+      camera: allow
+- runFlow:
+    file: scripts/login-ana.yaml
+- tapOn:
+    id: age.start.estimativa_facial
+- extendedWaitUntil:
+    visible:
+      id: age.provider
+    timeout: 10000
+# Página fake do provedor (HTML do mock): o botão chama o webhook assinado.
+- extendedWaitUntil:
+    visible: "aprovado"
+    timeout: 15000
+- takeScreenshot: build/e2e/ENT09-provedor
+- tapOn: "aprovado"
+# O resultado chega por evento: a página fecha sozinha e a tela mostra aprovado.
+- extendedWaitUntil:
+    visible:
+      id: age.status.approved
+    timeout: 20000
+- takeScreenshot: build/e2e/ENT09-aprovada

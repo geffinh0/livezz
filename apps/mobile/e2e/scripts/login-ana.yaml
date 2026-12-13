@@ -1,0 +1,34 @@
+# Subfluxo: entra como Ana (conta de teste do mock) e abre Configurações → Verificação de idade.
+appId: com.seudominio.liveapp
+---
+- extendedWaitUntil:
+    visible:
+      id: entry.welcome.login
+    timeout: 20000
+- tapOn:
+    id: entry.welcome.login
+- tapOn:
+    id: entry.method.email
+- tapOn:
+    id: auth.email.input
+- inputText: ana@teste.local
+- tapOn:
+    id: auth.password.input
+- inputText: TEST_ONLY_Ana2026
+- hideKeyboard
+- tapOn:
+    id: auth.email.submit
+- extendedWaitUntil:
+    visible:
+      id: tab.discover
+    timeout: 20000
+- tapOn:
+    id: nav.profile
+- tapOn:
+    id: tab.profile.settings
+- tapOn:
+    id: settings.age
+- extendedWaitUntil:
+    visible:
+      id: age.status.intro
+    timeout: 10000

@@ -134,16 +134,12 @@ export function registerMockRoutes(app: FastifyInstance, ctx: MockContext) {
   const outcomes = ['aprovado', 'reprovado', 'menor', 'divergente', 'estimativa_baixa'];
   app.get<{ Params: { id: string } }>('/__mock/age/:id', async (req, reply) => {
     const id = encodeURIComponent(req.params.id);
-    const buttons = outcomes
-      .map(
-        (o) =>
-          `<form method="post" action="/__mock/age/${id}/complete?result=${o}"><button>${o}</button></form>`,
-      )
-      .join('');
+    const buttons = outcomes.map((o) => `<p><button onclick="go('${o}')">${o}</button></p>`).join('');
+    const script = `<script>function go(r){fetch('/__mock/age/${id}/complete?result='+r,{method:'POST'}).then(function(x){document.body.innerHTML='<p>'+(x.ok?'Pronto. Volte ao app.':'Erro '+x.status)+'</p>';});}</script>`;
     return reply
       .type('text/html')
       .send(
-        `<!doctype html><meta charset="utf-8"><title>Provedor de idade (teste)</title><h1>Provedor de idade (teste)</h1>${buttons}`,
+        `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Provedor de idade (teste)</title><h1>Provedor de idade (teste)</h1>${buttons}${script}`,
       );
   });
   app.post<{ Params: { id: string }; Querystring: { result?: string }; Body: { result?: string } | null }>(

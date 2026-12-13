@@ -102,3 +102,4 @@
 | Q-77 | ENT13: contas antigas recebem quando o bônus for ligado? | Não: só quem completar o cadastro depois que o bônus foi ligado | 2026-12-13 |
 | Q-78 | ENT09: idade estimada mínima na estimativa facial | 21 anos, configurável; abaixo disso a pessoa é convidada a usar documento | 2026-12-13 |
 | Q-79 | ENT13 + ENT14: as duas ofertas para quem vincula o telefone | Uma tela só com o total e o detalhe; um botão resgata as duas (duas transações no servidor) | 2026-12-13 |
+| Q-81 | ENT09: como pedir a câmera no Android antes da página do provedor | Pacote `permission_handler` (serve depois para microfone e notificações) | 2026-12-13 |

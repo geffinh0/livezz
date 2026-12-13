@@ -504,5 +504,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "ageCameraNeeded": "Para verificar sua idade, permita o uso da câmera."
 }

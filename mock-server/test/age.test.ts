@@ -300,6 +300,13 @@ describe('verificação de idade (ENT09)', () => {
     const page = await mock.app.inject({ method: 'GET', url: `/__mock/age/${providerId(s.redirectUrl)}` });
     expect(page.headers['content-type']).toContain('text/html');
     expect(page.body).toContain('aprovado');
+    // Como a página chama: só a query, sem corpo.
+    const viaPage = await mock.app.inject({
+      method: 'POST',
+      url: `/__mock/age/${providerId(s.redirectUrl)}/complete?result=aprovado`,
+    });
+    expect(viaPage.statusCode).toBe(204);
+    expect(user(mock, a.userId).ageStatus).toBe('verificada');
     expect((await finish(mock, s.redirectUrl, 'qualquer')).statusCode).toBe(400);
     expect((await finish(mock, 'x/naoexiste', 'aprovado')).statusCode).toBe(404);
   });
